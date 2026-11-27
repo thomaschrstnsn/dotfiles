@@ -119,10 +119,15 @@ in
     nix.daemon.enable = false; # determinate nix provides its own
     aerospace = {
       enable = true;
-      hideMenuBar = true; # sketchybar at the bottom replaces it
+      hideMenuBar = false; # sketchybar covers it (top position), hyper-m shows it
     };
     jankyborders.enable = true;
-    sketchybar.enable = true;
+    sketchybar = {
+      enable = true;
+      position = "top";
+      headset = "EC:66:D1:C6:F6:C9"; # Px8
+      phoneHotspot = "tc thomaschrstnsn";
+    };
     homebrew = {
       enable = true;
       extraCasks = [

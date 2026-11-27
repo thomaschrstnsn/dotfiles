@@ -9,4 +9,12 @@ else
 	APP="$(lsappinfo info "$(lsappinfo front)" | head -1 | cut -d'"' -f2)"
 fi
 
+# Shorten names: Ghostty becomes the Nerd Font terminal glyph (U+F120, written
+# as UTF-8 bytes since /bin/sh's printf has no \u), and Microsoft apps drop
+# the vendor ("Microsoft Teams" -> "Teams").
+case "$APP" in
+Ghostty | ghostty) APP="$(printf '\357\204\240')" ;;
+"Microsoft "*) APP="${APP#Microsoft }" ;;
+esac
+
 [ -n "$APP" ] && sketchybar --set "$NAME" label="$APP"

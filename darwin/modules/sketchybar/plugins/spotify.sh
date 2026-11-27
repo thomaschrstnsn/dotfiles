@@ -6,6 +6,7 @@
 # startup (forced).
 
 source "$(dirname "$0")/../colors.sh"
+source "$(dirname "$0")/../helpers/display.sh"
 
 STATE="${TMPDIR:-/tmp}/sketchybar_spotify_state"  # "playing" or anything else
 BOB=2  # px above/below centre
@@ -23,6 +24,9 @@ hide() {
 	sketchybar --set "$NAME" drawing=off icon.y_offset=0 --set "sep.$NAME" drawing=off
 	exit 0
 }
+
+# Not enough room on the laptop screen.
+bar_on_laptop && hide
 
 # Guard with pgrep: `tell application` would otherwise launch Spotify just to
 # ask it what it is playing.

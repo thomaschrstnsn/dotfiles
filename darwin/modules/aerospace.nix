@@ -70,7 +70,7 @@ in
           outer = {
             left = 2;
             bottom = mkDefault 4; # raised by tc.sketchybar to clear the bar
-            top = 2;
+            top = mkDefault 2; # raised by tc.sketchybar to clear the bar
             right = 2;
           };
         };

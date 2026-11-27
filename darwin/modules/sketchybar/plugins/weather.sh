@@ -8,6 +8,10 @@
 # On a network error the last value stays, rather than blanking the item.
 
 source "$(dirname "$0")/../colors.sh"
+source "$(dirname "$0")/../helpers/display.sh"
+
+# Not enough room on the laptop screen.
+bar_on_laptop && { sketchybar --set "$NAME" drawing=off; exit 0; }
 
 LOC="$1"
 TAG="$2"

@@ -1,11 +1,14 @@
 #!/bin/bash
 
-# Plain items over a solid bar at the bottom of the screen, no pills. Dots
-# separate the items on the right. Based on a colleague's setup.
+# Plain items over a solid bar at the top or bottom of the screen, no pills.
+# Dots separate the items on the right. Based on a colleague's setup.
 #
 # Started by darwin/modules/sketchybar.nix, which exports:
 #   CONFIG_DIR        this directory (in the nix store)
-#   BAR_HEIGHT        bar height; aerospace's bottom gap follows it
+#   BAR_HEIGHT        bar height; aerospace's gap on the bar's edge follows it
+#   BAR_POSITION      "top" or "bottom"
+#   HEADSET           Bluetooth address of the headset to (dis)connect, or ""
+#   PHONE_SSID        Wi-Fi name of the phone's hotspot to join, or ""
 #   NEXT_MEETING_APP  path to NextMeeting.app (pkgs/next-meeting)
 # Docs: https://felixkratz.github.io/SketchyBar/config/items
 
@@ -16,11 +19,22 @@ source "$CONFIG_DIR/colors.sh"
 FONT="JetBrainsMono Nerd Font"
 
 ##### Bar #####
-# The native menu bar auto-hides at the top (tc.aerospace.hideMenuBar).
-# aerospace's bottom gap keeps tiled windows clear of the bar; topmost keeps
-# it above floating windows.
-sketchybar --bar position=bottom height="$BAR_HEIGHT" margin=0 y_offset=0 \
-	display=all topmost=on color=$BAR padding_left=6 padding_right=6
+# At the top the bar covers the macOS menu bar, which stays shown
+# (tc.aerospace.hideMenuBar off): an auto-hiding one would slide down whenever
+# the mouse is over the bar. hyper-m (skhd) hides the bar to reach it.
+# At the bottom the menu bar auto-hides instead. aerospace's gap keeps tiled
+# windows clear of the bar; topmost=on keeps it above floating windows and
+# the menu bar.
+sketchybar --bar position="$BAR_POSITION" height="$BAR_HEIGHT" margin=0 y_offset=0 \
+	display=main topmost=on color=$BAR padding_left=6 padding_right=6
+
+# The laptop's notch (14" MacBook Pro): 185 x 32pt, leaving 663.5pt each
+# side (NSScreen auxiliaryTopLeftArea/RightArea). At the top the bar fills
+# the notch strip there; items in the q/e positions sit left/right of it.
+NOTCH_WIDTH=185
+NOTCH_HEIGHT=32
+sketchybar --bar notch_width=$NOTCH_WIDTH
+[ "$BAR_POSITION" = top ] && sketchybar --bar notch_display_height=$NOTCH_HEIGHT
 
 ##### Defaults (applied to every item added below) #####
 default=(
@@ -56,10 +70,13 @@ tight=(padding_left=0 padding_right=0 icon.padding_left=9 label.padding_right=9)
 
 ##### Left: current aerospace workspace #####
 # 󰍹 = nf-md-monitor
+# Paddings trimmed so it sits 10px from the screen edge (6 bar + 4 icon,
+# default 20) and 10px from the clock (with the clock's left; default 28).
 sketchybar --add event aerospace_workspace_change \
 	--add item workspace left \
 	--set workspace icon=󰍹 icon.color=$WORKSPACE \
 	label.color=$WORKSPACE label.font="$FONT:Bold:15.0" \
+	padding_left=0 icon.padding_left=4 padding_right=0 label.padding_right=4 \
 	script="$PLUGIN_DIR/aerospace.sh" \
 	--subscribe workspace aerospace_workspace_change system_woke
 
@@ -67,6 +84,7 @@ sketchybar --add event aerospace_workspace_change \
 #  = nf-fa-clock_o
 sketchybar --add item clock left \
 	--set clock icon= icon.color=$CLOCK label.color=$CLOCK update_freq=1 \
+	padding_left=0 icon.padding_left=6 \
 	script="$PLUGIN_DIR/clock.sh" \
 	--subscribe clock system_woke
 
@@ -80,18 +98,30 @@ sketchybar --add item meeting left \
 	click_script="open -a 'Microsoft Outlook'" \
 	--subscribe meeting system_woke
 
+##### Hidden: is the bar on the laptop screen? #####
+# Weather and Spotify hide there, Bluetooth drops the device name
+# (helpers/display.sh). This item re-detects
+# on display changes, fits front_app and meeting to the screen, and triggers
+# bar_display_change so those items re-run. It is subscribed after
+# front_app exists (below), since it moves that item.
+sketchybar --add event bar_display_change \
+	--add item display left \
+	--set display drawing=off script="$PLUGIN_DIR/display.sh $BAR_POSITION"
+
 ##### Left: weather at the office and at home #####
-# wttr.in, every 15 min. Click opens the macOS Weather app.
+# wttr.in, every 15 min; hidden on the laptop screen. Click opens Weather.
 for w in "weather.office|Aarhus,Denmark|🏢" "weather.home|Silkeborg,Denmark|🏠"; do
 	IFS='|' read -r name loc tag <<< "$w"
 	sketchybar --add item "$name" left \
 		--set "$name" drawing=off update_freq=900 icon.color=$CYAN \
 		script="$PLUGIN_DIR/weather.sh $loc $tag" \
 		click_script="open -a Weather" \
-		--subscribe "$name" system_woke
+		--subscribe "$name" system_woke bar_display_change
 done
 
 ##### Centre: active app name #####
+# With the bar at the top of the laptop screen, plugins/display.sh moves it
+# right of the notch (position e) and shortens it.
 sketchybar --add item front_app center \
 	--set front_app icon.drawing=off \
 	label.color=$APP_NAME label.padding_left=10 \
@@ -99,10 +129,13 @@ sketchybar --add item front_app center \
 	script="$PLUGIN_DIR/front_app.sh" \
 	--subscribe front_app front_app_switched
 
+sketchybar --subscribe display display_change system_woke
+
 ##### Right (added right-to-left) #####
-# Battery keeps the default right padding: that side faces the screen edge.
+# Battery sits 10px from the screen edge (6 bar + 4 label), like the
+# workspace item on the left.
 sketchybar --add item battery right \
-	--set battery "${tight[@]}" padding_right=4 label.padding_right=10 \
+	--set battery "${tight[@]}" label.padding_right=4 \
 	icon.color=$YELLOW update_freq=120 \
 	script="$PLUGIN_DIR/battery.sh" \
 	--subscribe battery system_woke power_source_change
@@ -139,12 +172,15 @@ sketchybar --add item volume right \
 
 # Connected Bluetooth headphones/speaker + battery. No Bluetooth event
 # reaches sketchybar, so poll every 15s; volume_change is an extra cheap
-# trigger in case switching output to the device also fires it.
+# trigger in case switching output to the device also fires it. Battery only,
+# no name, on the laptop screen. With $HEADSET set it always shows, and a
+# click connects/disconnects that headset.
 sep bluetooth off
 sketchybar --add item bluetooth right \
 	--set bluetooth "${tight[@]}" drawing=off update_freq=15 \
-	script="$PLUGIN_DIR/bluetooth.sh" \
-	--subscribe bluetooth system_woke volume_change
+	script="$PLUGIN_DIR/bluetooth.sh '$HEADSET'" \
+	click_script="$PLUGIN_DIR/bluetooth.sh '$HEADSET' toggle" \
+	--subscribe bluetooth system_woke volume_change bar_display_change
 
 # VPN state (scutil), icon only, polled. Click opens Azure VPN Client.
 sep vpn
@@ -154,9 +190,22 @@ sketchybar --add item vpn right \
 	click_script="open -a 'Azure VPN Client'" \
 	--subscribe vpn system_woke
 
+# Network: phone, wired, Wi-Fi or nothing (plugins/network.sh). Icon only, no
+# network name. Polled every 15s to catch a cable being plugged in. Click
+# joins the phone's hotspot ($PHONE_SSID) when nothing is connected, else
+# opens Network settings.
+sep network
+sketchybar --add item network right \
+	--set network "${tight[@]}" update_freq=15 \
+	script="$PLUGIN_DIR/network.sh '$PHONE_SSID'" \
+	label.drawing=off icon.padding_right=9 \
+	click_script="$PLUGIN_DIR/network.sh '$PHONE_SSID' click" \
+	--subscribe network wifi_change system_woke
+
 ##### Right: Spotify (bobbing note + track) #####
 # Spotify broadcasts spotify_change on play, pause, skip and quit. The
 # once-a-second update_freq only moves the note up/down while playing.
+# Hidden on the laptop screen.
 sep spotify off
 sketchybar --add event spotify_change com.spotify.client.PlaybackStateChanged \
 	--add item spotify right \
@@ -165,7 +214,7 @@ sketchybar --add event spotify_change com.spotify.client.PlaybackStateChanged \
 	drawing=off update_freq=1 \
 	script="$PLUGIN_DIR/spotify.sh" \
 	click_script="osascript -e 'tell application \"Spotify\" to playpause'" \
-	--subscribe spotify spotify_change
+	--subscribe spotify spotify_change bar_display_change
 
 ##### Force all scripts to run once (never do this in a plugin script) #####
 sketchybar --update
