@@ -1,131 +1,23 @@
 {
   description = "User Config";
-  inputs = {
-    nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1.*";
-    nixos-wsl = {
-      url = "github:nix-community/NixOS-WSL/main";
-      inputs.nixpkgs.follows = "nixpkgs";
 
-    };
-    determinate = {
-      url = "https://flakehub.com/f/DeterminateSystems/determinate/*";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    home-manager = {
-      url = "https://flakehub.com/f/nix-community/home-manager/0.1";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    darwin = {
-      url = "github:LnL7/nix-darwin/";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    agenix = {
-      url = "https://flakehub.com/f/ryantm/agenix/0.14.*.tar.gz";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.darwin.follows = "darwin";
-      inputs.home-manager.follows = "home-manager";
-    };
-
-    nixos-hardware = {
-      # flakehub's index lags behind GitHub: the 0.1.* release still points at
-      # a revision using the linux-rpi kernel series that nixpkgs removed.
-      url = "github:NixOS/nixos-hardware";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    lazyvim = {
-      url = "github:pfassina/lazyvim-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    ghostty = {
-      url = "github:ghostty-org/ghostty";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.home-manager.follows = "home-manager";
-    };
-
-    nixpkgs-python = {
-      url = "github:cachix/nixpkgs-python";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    noctalia = {
-      url = "github:noctalia-dev/noctalia-shell";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    pyenv-nix-install = {
-      url = "github:sirno/pyenv-nix-install";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.nixpkgs-python.follows = "nixpkgs-python";
-    };
-
-    zen-browser = {
-      url = "github:0xc000022070/zen-browser-flake";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.home-manager.follows = "home-manager";
-    };
-
-    hyprfocus = {
-      url = "github:thomaschrstnsn/hyprfocus";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    aero-traffic-control = {
-      url = "github:thomaschrstnsn/aero-traffic-control";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    komorebi = {
-      url = "github:LGUG2Z/komorebi-for-mac";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # gaming
-    nix-citizen = {
-      url = "github:LovingMelody/nix-citizen";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.nix-gaming.follows = "nix-gaming";
-    };
-    nix-gaming = {
-      url = "github:fufexan/nix-gaming";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    claude-code = {
-      url = "github:sadjow/claude-code-nix?ref=latest";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    tuicr = {
-      url = "github:agavra/tuicr";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    lig = {
-      url = "github:KevenGoncalves/lig";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    screentime = {
-      url = "github:thomaschrstnsn/screentime";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-  };
-
-  outputs =
-    { nixpkgs
-    , home-manager
-    , darwin
-    , nixos-wsl
-    , pyenv-nix-install
-    , zen-browser
-    , ...
-    }@inputs:
+  outputs = { self }:
     let
+      # all tack pins; passed on to machines/, pkgs/, overlays/ and as NixOS specialArgs
+      inputs = import ./.tack;
+
+      inherit (inputs)
+        nixpkgs
+        home-manager
+        darwin
+        nixos-wsl
+        komorebi
+        agenix
+        lazyvim
+        lig
+        zen-browser
+        determinate;
+
       inherit (nixpkgs) lib;
 
       insecure = [
@@ -156,10 +48,10 @@
 
             {
               nix = {
-                registry.nixpkgs.flake = inputs.nixpkgs;
+                registry.nixpkgs.flake = nixpkgs;
 
                 nixPath = [
-                  "nixpkgs=${inputs.nixpkgs.outPath}"
+                  "nixpkgs=${nixpkgs.outPath}"
                 ];
               };
             }
@@ -187,7 +79,7 @@
             }
 
             # komorebi tiling window manager for macOS
-            inputs.komorebi.darwinModules.default
+            komorebi.darwinModules.default
 
             {
               system.primaryUser = config.user.name;
@@ -218,16 +110,15 @@
               nixpkgs.config.permittedInsecurePackages = insecure;
             }
 
-            inputs.home-manager.nixosModules.home-manager
-            inputs.agenix.nixosModules.default
+            home-manager.nixosModules.home-manager
+            agenix.nixosModules.default
 
             {
               nix = {
-
-                registry.nixpkgs.flake = inputs.nixpkgs;
+                registry.nixpkgs.flake = nixpkgs;
 
                 nixPath = [
-                  "nixpkgs=${inputs.nixpkgs.outPath}"
+                  "nixpkgs=${nixpkgs.outPath}"
                 ];
                 # Use the modern optimise setting instead of auto-optimise-store
                 optimise.automatic = true;
@@ -273,9 +164,9 @@
                   packages = extraPackages pkgs;
                 };
             }
-            inputs.lazyvim.homeManagerModules.default
-            inputs.lig.homeModules.default
-            inputs.zen-browser.homeModules.beta
+            lazyvim.homeManagerModules.default
+            lig.homeModules.default
+            zen-browser.homeModules.beta
             ./home/modules
           ];
           inherit pkgs;
@@ -403,7 +294,7 @@
           inherit (nixos) base;
           extraModules = lib.concatLists [
             (mkIfList (lib.attrsets.attrByPath [ "isWsl" ] false nixos) [ nixos-wsl.nixosModules.default ])
-            (mkIfList (lib.attrsets.attrByPath [ "determinateNix" ] true nixos) [ inputs.determinate.nixosModules.default ])
+            (mkIfList (lib.attrsets.attrByPath [ "determinateNix" ] true nixos) [ determinate.nixosModules.default ])
           ];
           homeManagerConfigs = homeCfgs;
         };

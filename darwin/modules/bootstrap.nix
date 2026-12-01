@@ -27,7 +27,8 @@ in
 
     # tack: toml-based nix input pinning (alternative to flake inputs/lock)
     # nix-darwin has no programs.tack module, so install the package directly
-    environment.systemPackages = [ pkgs.tack ];
+    # wrapped to use the gh cli token for GitHub API calls (see pkgs/tack.nix)
+    environment.systemPackages = [ pkgs.myPkgs.tack ];
 
     users.users."${userCfg.name}" = {
       home = userCfg.homedir;
