@@ -1,0 +1,96 @@
+[all_follow]
+nixpkgs      = "nixpkgs"
+home-manager = "home-manager"
+darwin       = "darwin"
+
+[inputs]
+
+[inputs.nixpkgs]
+url = "github:NixOS/nixpkgs/nixos-unstable"
+frozen = "d176bec6d3f7dc613eb18ae8cec9397610ef826f"
+
+[inputs.agenix]
+url = "https://flakehub.com/f/ryantm/agenix/0.14.*.tar.gz"
+
+[inputs.home-manager]
+url = "github:nix-community/home-manager"
+
+[inputs.darwin]
+url = "github:LnL7/nix-darwin/"
+
+[inputs.determinate]
+url = "https://flakehub.com/f/DeterminateSystems/determinate/*.tar.gz"
+
+[inputs.claude-code]
+url = "github:sadjow/claude-code-nix?ref=latest"
+
+### basic
+
+[inputs.ghostty]
+url = "github:ghostty-org/ghostty"
+
+[inputs.lazyvim]
+url = "github:pfassina/lazyvim-nix"
+
+[inputs.lig]
+url = "github:KevenGoncalves/lig"
+
+[inputs.tuicr]
+url = "github:agavra/tuicr"
+
+### os
+
+[inputs.nixos-hardware]
+url = "github:NixOS/nixos-hardware"
+
+[inputs.nixos-wsl]
+url = "github:nix-community/NixOS-WSL/main"
+
+### python
+
+[inputs.nixpkgs-python]
+url = "github:cachix/nixpkgs-python"
+
+[inputs.pyenv-nix-install]
+url = "github:sirno/pyenv-nix-install"
+follows.nixpkgs-python = "nixpkgs-python"
+
+### desktop
+
+[inputs.zen-browser]
+url = "github:0xc000022070/zen-browser-flake"
+group = "desktop"
+
+[inputs.noctalia]
+url = "github:noctalia-dev/noctalia-shell"
+group = "desktop"
+
+
+### darwin experimental
+
+[inputs.komorebi]
+url = "github:LGUG2Z/komorebi-for-mac"
+
+### gaming
+
+[inputs.nix-citizen]
+url = "github:LovingMelody/nix-citizen"
+frozen = "89d83133b5c65130171ebe0922a39dd53deb365b"
+follows.nix-gaming = "nix-gaming"
+
+[inputs.nix-gaming]
+url = "github:fufexan/nix-gaming"
+frozen =  "471d9f8fd2cef42938285cc11b0b42936220090c"
+
+### own
+
+[inputs.aero-traffic-control]
+url = "github:thomaschrstnsn/aero-traffic-control"
+
+[inputs.screentime]
+url = "github:thomaschrstnsn/screentime"
+
+[inputs.hyprfocus]
+url = "github:thomaschrstnsn/hyprfocus"
+
+

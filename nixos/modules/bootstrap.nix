@@ -5,7 +5,11 @@
 
   programs = {
     # tack: toml-based nix input pinning (alternative to flake inputs/lock)
-    tack.enable = true;
+    # wrapped to use the gh cli token for GitHub API calls (see pkgs/tack.nix)
+    tack = {
+      enable = true;
+      package = pkgs.myPkgs.tack;
+    };
 
     zsh = {
       enable = true;

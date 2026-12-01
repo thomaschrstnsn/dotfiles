@@ -8,6 +8,7 @@ with pkgs;
     nextMeeting = callPackage ./next-meeting { };
     pyenv-nix-install = inputs.pyenv-nix-install.packages.${system}.default;
     sarasaTermSC = callPackage ./sarasa.nix { variant = "TermSC"; };
+    tack = callPackage ./tack.nix { };
     tmuxPaneBorderType = callPackage ./tmux-pane-border-type.nix { };
     vtmux = callPackage ./vtmux.nix { };
   };
