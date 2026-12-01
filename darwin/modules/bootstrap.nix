@@ -25,6 +25,10 @@ in
 
     programs.fish.enable = true;
 
+    # tack: toml-based nix input pinning (alternative to flake inputs/lock)
+    # nix-darwin has no programs.tack module, so install the package directly
+    environment.systemPackages = [ pkgs.tack ];
+
     users.users."${userCfg.name}" = {
       home = userCfg.homedir;
 
