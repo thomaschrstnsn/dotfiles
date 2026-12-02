@@ -80,10 +80,11 @@ sketchybar --add event aerospace_workspace_change \
 	script="$PLUGIN_DIR/aerospace.sh" \
 	--subscribe workspace aerospace_workspace_change system_woke
 
-##### Left: date + clock with seconds #####
+##### Left: date + clock (no seconds) #####
 #  = nf-fa-clock_o
+# Polled every 5s so the minute flips within a few seconds.
 sketchybar --add item clock left \
-	--set clock icon= icon.color=$CLOCK label.color=$CLOCK update_freq=1 \
+	--set clock icon= icon.color=$CLOCK label.color=$CLOCK update_freq=5 \
 	padding_left=0 icon.padding_left=6 \
 	script="$PLUGIN_DIR/clock.sh" \
 	--subscribe clock system_woke

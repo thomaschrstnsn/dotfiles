@@ -42,4 +42,8 @@ case "$symbol" in
 	*)                icon=󰖐 ;;
 esac
 
+# Check again: the bar may have moved to the laptop while curl ran (a run
+# started on system_woke can finish after display.sh has updated the cache).
+bar_on_laptop && { sketchybar --set "$NAME" drawing=off; exit 0; }
+
 sketchybar --set "$NAME" drawing=on icon="$icon" label="${TAG:+$TAG }$temp $condition"
