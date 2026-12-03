@@ -142,7 +142,17 @@ in
     programs.lig = mkIf cfg.lig.enable {
       enable = true;
       # upstream test `detects_tty_descriptors` needs a real tty, unavailable in the nix sandbox
-      package = options.programs.lig.package.default.overrideAttrs { doCheck = false; };
+      package = options.programs.lig.package.default.overrideAttrs (old: {
+        doCheck = false;
+        # the "shell" completer runs `fish --no-config`, which leaves $fish_complete_path empty, so
+        # fish only knows its built-in completions; add back ~/.config/fish/completions and the
+        # vendor_completions.d of $XDG_DATA_DIRS (where nix packages install theirs)
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace src/engine.rs --replace-fail \
+            '"complete -C $argv[1]"' \
+            '"set -p fish_complete_path $__fish_config_dir/completions (string split -n : -- $XDG_DATA_DIRS)/fish/vendor_completions.d; complete -C $argv[1]"'
+        '';
+      });
       # "shell": for commands without a lig spec, ask fish's own completions before parsing --help
       settings = recursiveUpdate { behavior.completers = [ "shell" ]; } cfg.lig.settings;
     };
