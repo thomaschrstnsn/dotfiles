@@ -7,16 +7,18 @@ darwin       = "darwin"
 
 [inputs.nixpkgs]
 url = "github:NixOS/nixpkgs/nixos-unstable"
-frozen = "d176bec6d3f7dc613eb18ae8cec9397610ef826f"
+frozen = "04906337b6d53e8bb0eaf0470ae9f070a4d4eb55"
 
 [inputs.agenix]
 url = "https://flakehub.com/f/ryantm/agenix/0.14.*.tar.gz"
 
 [inputs.home-manager]
 url = "github:nix-community/home-manager"
+frozen = "82ce401aa350502897c3f2e85f384d61cd3b0b6d"
 
 [inputs.darwin]
 url = "github:LnL7/nix-darwin/"
+frozen = "ff0e21a414d4547183396da1b44a66f2577b65e9"
 
 [inputs.determinate]
 url = "https://flakehub.com/f/DeterminateSystems/determinate/*.tar.gz"
