@@ -52,49 +52,63 @@ default=(
 )
 sketchybar --default "${default[@]}"
 
-# Separator dot, sitting just right of item $1. An item that hides itself
-# (bluetooth, spotify) also hides sep.<its name>, so dots never double up.
+# Separator dot, sitting just right of item $1, on side $2 (left or right):
+#   sep <item> <side> [drawing]
+# On the left call it after adding the item, on the right before (that side
+# is added right-to-left). An item that hides itself (bluetooth, spotify)
+# also hides sep.<its name>, so dots never double up.
 # Fixed label.width: without it the label is sized to the glyph's ink and
 # the glyph gets clipped.
 sep() {
-	sketchybar --add item "sep.$1" right \
+	sketchybar --add item "sep.$1" "$2" \
 		--set "sep.$1" icon.drawing=off label="•" label.color=$SEP \
 		label.font="$FONT:Bold:18.0" \
 		label.padding_left=0 label.padding_right=0 \
 		label.width=14 label.align=center \
-		padding_left=0 padding_right=0 ${2:+drawing=$2}
+		padding_left=0 padding_right=0 ${3:+drawing=$3}
 }
 
-# Right-side items sit closer together than the defaults.
-tight=(padding_left=0 padding_right=0 icon.padding_left=9 label.padding_right=9)
+# Items sit close to the separator dots between them. Less padding on the
+# right, since the font's glyphs already leave a gap after them.
+tight=(padding_left=0 padding_right=0 icon.padding_left=5 label.padding_right=2)
 
 ##### Left: current aerospace workspace #####
 # 󰍹 = nf-md-monitor
 # Paddings trimmed so it sits 10px from the screen edge (6 bar + 4 icon,
-# default 20) and 10px from the clock (with the clock's left; default 28).
+# default 20).
 sketchybar --add event aerospace_workspace_change \
 	--add item workspace left \
 	--set workspace icon=󰍹 icon.color=$WORKSPACE \
 	label.color=$WORKSPACE label.font="$FONT:Bold:15.0" \
-	padding_left=0 icon.padding_left=4 padding_right=0 label.padding_right=4 \
+	padding_left=0 icon.padding_left=4 padding_right=0 label.padding_right=2 \
 	script="$PLUGIN_DIR/aerospace.sh" \
 	--subscribe workspace aerospace_workspace_change system_woke
+sep workspace left
 
-##### Left: date + clock (no seconds) #####
-#  = nf-fa-clock_o
-# Polled every 5s so the minute flips within a few seconds.
-sketchybar --add item clock left \
-	--set clock icon= icon.color=$CLOCK label.color=$CLOCK update_freq=5 \
-	padding_left=0 icon.padding_left=6 \
-	script="$PLUGIN_DIR/clock.sh" \
-	--subscribe clock system_woke
+##### Left: keep-awake toggle (caffeinate) #####
+# Click to switch; the minute poll catches it being stopped some other way.
+sketchybar --add item caffeinate left \
+	--set caffeinate "${tight[@]}" update_freq=60 \
+	script="$PLUGIN_DIR/caffeinate.sh" \
+	click_script="$PLUGIN_DIR/caffeinate.sh toggle"
+sep caffeinate left
+
+##### Left: Admin By Request #####
+# Red "Admin" while an admin session is active. Polled (no event for it); a
+# click opens the request-admin dialog.
+sketchybar --add item admin left \
+	--set admin "${tight[@]}" \
+	update_freq=10 script="$PLUGIN_DIR/admin.sh" \
+	click_script="open 'adminbyrequest://request-admin'" \
+	--subscribe admin system_woke
+sep admin left
 
 ##### Left: current/next Outlook meeting #####
 # Reads macOS Calendar (the Exchange account under Internet Accounts) via
 # NextMeeting.app. Click opens Outlook.
 sketchybar --add item meeting left \
 	--set meeting icon=󰃰 drawing=off update_freq=30 \
-	padding_left=0 icon.padding_left=0 label.max_chars=40 \
+	padding_left=0 icon.padding_left=5 label.max_chars=40 \
 	script="$PLUGIN_DIR/meeting.sh $NEXT_MEETING_APP" \
 	click_script="open -a 'Microsoft Outlook'" \
 	--subscribe meeting system_woke
@@ -133,40 +147,34 @@ sketchybar --add item front_app center \
 sketchybar --subscribe display display_change system_woke
 
 ##### Right (added right-to-left) #####
-# Battery sits 10px from the screen edge (6 bar + 4 label), like the
-# workspace item on the left.
+# Date + clock (no seconds), 10px from the screen edge (6 bar + 4 label), like
+# the workspace item on the left. Polled every 5s so the minute flips within
+# a few seconds.
+#  = nf-fa-clock_o
+sketchybar --add item clock right \
+	--set clock "${tight[@]}" label.padding_right=4 \
+	icon= icon.color=$CLOCK label.color=$CLOCK update_freq=5 \
+	script="$PLUGIN_DIR/clock.sh" \
+	--subscribe clock system_woke
+
+sep battery right
 sketchybar --add item battery right \
-	--set battery "${tight[@]}" label.padding_right=4 \
+	--set battery "${tight[@]}" \
 	icon.color=$YELLOW update_freq=120 \
 	script="$PLUGIN_DIR/battery.sh" \
 	--subscribe battery system_woke power_source_change
 
-# Admin By Request: red "Admin" while an admin session is active. Polled
-# (no event for it); a click opens the request-admin dialog.
-sep admin
-sketchybar --add item admin right \
-	--set admin "${tight[@]}" update_freq=10 script="$PLUGIN_DIR/admin.sh" \
-	click_script="open 'adminbyrequest://request-admin'" \
-	--subscribe admin system_woke
-
-# Keep-awake toggle (caffeinate). Click to switch; the minute poll catches it
-# being stopped some other way.
-sep caffeinate
-sketchybar --add item caffeinate right \
-	--set caffeinate "${tight[@]}" update_freq=60 script="$PLUGIN_DIR/caffeinate.sh" \
-	click_script="$PLUGIN_DIR/caffeinate.sh toggle"
-
 # Keyboard layout (DK/GB). macOS posts a distributed notification when the
 # input source changes, so no polling.
 # 󰌌 = nf-md-keyboard
-sep keyboard
+sep keyboard right
 sketchybar --add event input_change AppleSelectedInputSourcesChangedNotification \
 	--add item keyboard right \
 	--set keyboard "${tight[@]}" icon=󰌌 icon.color=$BLUE \
 	script="$PLUGIN_DIR/keyboard.sh" \
 	--subscribe keyboard input_change system_woke
 
-sep volume
+sep volume right
 sketchybar --add item volume right \
 	--set volume "${tight[@]}" icon.color=$MAGENTA script="$PLUGIN_DIR/volume.sh" \
 	--subscribe volume volume_change
@@ -176,7 +184,7 @@ sketchybar --add item volume right \
 # trigger in case switching output to the device also fires it. Battery only,
 # no name, on the laptop screen. With $HEADSET set it always shows, and a
 # click connects/disconnects that headset.
-sep bluetooth off
+sep bluetooth right off
 sketchybar --add item bluetooth right \
 	--set bluetooth "${tight[@]}" drawing=off update_freq=15 \
 	script="$PLUGIN_DIR/bluetooth.sh '$HEADSET'" \
@@ -184,10 +192,10 @@ sketchybar --add item bluetooth right \
 	--subscribe bluetooth system_woke volume_change bar_display_change
 
 # VPN state (scutil), icon only, polled. Click opens Azure VPN Client.
-sep vpn
+sep vpn right
 sketchybar --add item vpn right \
 	--set vpn "${tight[@]}" update_freq=10 script="$PLUGIN_DIR/vpn.sh" \
-	label.drawing=off icon.padding_right=9 \
+	label.drawing=off icon.padding_right=2 \
 	click_script="open -a 'Azure VPN Client'" \
 	--subscribe vpn system_woke
 
@@ -195,11 +203,11 @@ sketchybar --add item vpn right \
 # network name. Polled every 15s to catch a cable being plugged in. Click
 # joins the phone's hotspot ($PHONE_SSID) when nothing is connected, else
 # opens Network settings.
-sep network
+sep network right
 sketchybar --add item network right \
 	--set network "${tight[@]}" update_freq=15 \
 	script="$PLUGIN_DIR/network.sh '$PHONE_SSID'" \
-	label.drawing=off icon.padding_right=9 \
+	label.drawing=off icon.padding_right=2 \
 	click_script="$PLUGIN_DIR/network.sh '$PHONE_SSID' click" \
 	--subscribe network wifi_change system_woke
 
@@ -207,11 +215,11 @@ sketchybar --add item network right \
 # Spotify broadcasts spotify_change on play, pause, skip and quit. The
 # once-a-second update_freq only moves the note up/down while playing.
 # Hidden on the laptop screen.
-sep spotify off
+sep spotify right off
 sketchybar --add event spotify_change com.spotify.client.PlaybackStateChanged \
 	--add item spotify right \
 	--set spotify "${tight[@]}" icon=󰝚 icon.color=$GREEN \
-	label.max_chars=45 scroll_texts=on \
+	label.max_chars=90 scroll_texts=off \
 	drawing=off update_freq=1 \
 	script="$PLUGIN_DIR/spotify.sh" \
 	click_script="osascript -e 'tell application \"Spotify\" to playpause'" \

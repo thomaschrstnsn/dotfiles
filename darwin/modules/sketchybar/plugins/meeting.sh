@@ -1,8 +1,9 @@
 #!/bin/bash
 
-# Current/next Outlook meeting, next to the clock:
-#   "Focus time in progress" / "Standup in 5 min" / "1:1 at 14:00"
+# Current/next Outlook meeting, on the left of the bar:
+#   "13:00 Focus time in progress" / "14:00 Standup in 5 min" / "15:30 1:1"
 #   just a beach icon when nothing is left today.
+# The start time leads so label.max_chars (plugins/display.sh) never cuts it off.
 #
 # NextMeeting.app (pkgs/next-meeting, path passed as $1) reads macOS Calendar
 # and writes the event to a cache file (see its main.swift). It's launched on every run to refresh the file;
@@ -48,7 +49,7 @@ else
 	if [ $mins -le 60 ]; then
 		when="in $mins min"
 	else
-		when="at $(date -r "$start" +%H:%M)"
+		when=""
 	fi
 	[ $mins -le 10 ] && urgent=1 || urgent=0
 fi
@@ -57,4 +58,4 @@ if [ "$urgent" = 1 ]; then icon_color=$ORANGE; else icon_color=$BLUE; fi
 
 # 󰃰 = nf-md-calendar_clock
 sketchybar --set "$NAME" drawing=on icon=󰃰 icon.color=$icon_color label.color=$TEXT label.drawing=on \
-	label="$title $when"
+	label="$(date -r "$start" +%H:%M) $title${when:+ $when}"

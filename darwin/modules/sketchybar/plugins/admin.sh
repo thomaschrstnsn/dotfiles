@@ -16,5 +16,5 @@ if dseditgroup -o checkmember -m "$(id -un)" admin >/dev/null 2>&1; then
 else
 	# 󰀓 = nf-md-account_outline
 	sketchybar --set "$NAME" icon=󰀓 icon.color=$DIM label.drawing=off \
-		icon.padding_right=9
+		icon.padding_right=2
 fi

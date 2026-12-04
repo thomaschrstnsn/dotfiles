@@ -15,7 +15,7 @@ if bar_on_laptop; then
 	# At the top, the centre is behind the notch: put the app name right of it.
 	if [ "$BAR_POSITION" = top ]; then app_pos=e; else app_pos=center; fi
 	app_chars=16 # fits "Admin By Request"
-	meeting_chars=25
+	meeting_chars=45
 else
 	app_pos=center
 	app_chars=0 # no limit

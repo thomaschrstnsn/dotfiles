@@ -48,7 +48,7 @@ if [ -z "$devices" ]; then
 	if [ -n "$HEADSET" ]; then
 		# 󰟎 = nf-md-headphones_off
 		sketchybar --set "sep.$NAME" drawing=on --set "$NAME" drawing=on \
-			icon=󰟎 icon.color=$DIM label.drawing=off
+			icon=󰟎 icon.color=$DIM label.drawing=off icon.padding_right=2
 	else
 		sketchybar --set "$NAME" drawing=off --set "sep.$NAME" drawing=off
 	fi
@@ -75,7 +75,8 @@ label="${label%, }"
 if [ "$low" = 1 ]; then color=$RED; else color=$BLUE1; fi
 
 # Icon only when nothing is left to show (laptop, no battery reported).
-if [ -n "$label" ]; then label_drawing=on; else label_drawing=off; fi
+# Icon-only keeps the right gap small, like the other right-side items.
+if [ -n "$label" ]; then label_drawing=on; icon_pad=6; else label_drawing=off; icon_pad=2; fi
 
 sketchybar --set "sep.$NAME" drawing=on --set "$NAME" drawing=on icon="$icon" icon.color=$color \
-	label="$label" label.drawing=$label_drawing
+	label="$label" label.drawing=$label_drawing icon.padding_right=$icon_pad

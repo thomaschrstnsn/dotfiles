@@ -23,7 +23,7 @@ show() {
 			icon.padding_right=6
 	else
 		sketchybar --set $ITEM icon=󰛊 icon.color=$DIM label.drawing=off \
-			icon.padding_right=9
+			icon.padding_right=2
 	fi
 }
 
