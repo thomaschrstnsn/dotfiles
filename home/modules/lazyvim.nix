@@ -71,6 +71,11 @@ in
       lazyvim = {
         enable = true;
         installCoreDependencies = false;
+        # "latest" rebuilds blink.cmp from source without its rust fuzzy lib:
+        # lazyvim-nix compares nixpkgs' src.rev ("refs/tags/vX") with the tag ("vX")
+        # and never matches. "nixpkgs" only changes plugins LazyVim pins as
+        # version = "*" (LazyVim, lazy.nvim, blink.cmp) to use nixpkgs' builds.
+        pluginSource = "nixpkgs";
         treesitterParsers = with pkgs.vimPlugins.nvim-treesitter-parsers; concatLists [
           [
             graphql
