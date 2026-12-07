@@ -6,7 +6,9 @@ let
 
   mkIfList = cond: xs: if cond then xs else [ ];
 
-  # `review <number|github PR url>` opens nvim straight into :OctoReviewPr
+  # `review <number|github PR url>` opens nvim straight into the PR review flow:
+  # :ReviewPr (zdiff + remark) when enabled, else :OctoReviewPr
+  reviewCommand = if cfg.extras.remark.enable then "ReviewPr" else "OctoReviewPr";
   review = pkgs.writeShellApplication {
     name = "review";
     text = ''
@@ -14,10 +16,12 @@ let
         >&2 echo "Usage: review <number|github PR url>"
         exit 1
       fi
-      # wait for VeryLazy so the LazyVim UI is set up before octo opens the PR
-      exec nvim -c "autocmd User VeryLazy ++once OctoReviewPr $1"
+      # wait for VeryLazy so the LazyVim UI is set up before the review opens
+      exec nvim -c "autocmd User VeryLazy ++once ${reviewCommand} $1"
     '';
   };
+
+  reviewEnabled = cfg.extras.octo.enable || cfg.extras.remark.enable;
 
   colorschemes = {
     lua = {
@@ -36,6 +40,7 @@ in
     extras = {
       claudecode.enable = mkEnableOption "claudecode.nvim agent integration";
       octo.enable = mkEnableOption "octo.nvim GitHub PR reviews (jj-aware :OctoReviewPr)";
+      remark.enable = mkEnableOption "zdiff.nvim + remark.nvim PR reviews (jj-aware :ReviewPr)";
     };
     lang = {
       docker.enable = mkEnableOption "docker" // { default = true; };
@@ -161,6 +166,7 @@ in
           (mkIf cfg.lang.markdown.zk.enable { "zk" = readFile ./lazy/optional_plugins/zk.lua; })
           (mkIf cfg.extras.claudecode.enable { "claudecode" = readFile ./lazy/optional_plugins/claudecode.lua; })
           (mkIf cfg.extras.octo.enable { "octo" = readFile ./lazy/optional_plugins/octo.lua; })
+          (mkIf cfg.extras.remark.enable { "remark" = readFile ./lazy/optional_plugins/remark.lua; })
           (mkIf cfg.lang.dotnet.enable { "dotnet" = readFile ./lazy/optional_plugins/dotnet.lua; })
         ];
 
@@ -195,6 +201,8 @@ in
 
     xdg.configFile = {
       "nvim/ftplugin/jjdescription.lua".source = ./lazy/ftplugin/jjdescription.lua;
+      # jj PR checkout shared by the octo and remark review flows
+      "nvim/lua/tc/jj_pr.lua" = mkIf reviewEnabled { source = ./lazy/shared/tc/jj_pr.lua; };
     };
 
     home = {
@@ -214,10 +222,10 @@ in
           ripgrep
           fzf
         ]
-        (mkIfList (cfg.gh.enable || cfg.extras.octo.enable) [
+        (mkIfList (cfg.gh.enable || reviewEnabled) [
           gh
         ])
-        (mkIfList cfg.extras.octo.enable [ review ])
+        (mkIfList reviewEnabled [ review ])
       ];
 
       shellAliases = {

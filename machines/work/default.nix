@@ -85,7 +85,7 @@ in
       gh.enable = true;
       extras = {
         claudecode.enable = true;
-        octo.enable = true;
+        remark.enable = true;
       };
       lang = {
         dotnet.enable = true;
