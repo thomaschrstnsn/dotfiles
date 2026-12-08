@@ -206,12 +206,19 @@ in
     };
 
     home = {
-      # vim.loader keys its bytecode cache on size + mtime, and every nix store file
-      # has the same mtime, so a same-size edit to a config file keeps running stale code
+      # vim.loader keys its bytecode cache on path + size + mtime, and every nix store
+      # file has the same mtime, so a same-size edit to a config file keeps running
+      # stale code. Only ~/.config/nvim paths are affected: /nix/store paths change
+      # with their content, so their entries can never be stale and are kept.
+      # Delete file by file: `rm -rf` on the dir races running nvim instances
+      # writing new entries ("Directory not empty").
       activation.clearNvimLuaCache = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        # recreate the dir: running nvim instances only mkdir it at startup
-        run rm -rf "${config.xdg.cacheHome}/nvim/luac"
-        run mkdir -p "${config.xdg.cacheHome}/nvim/luac"
+        luac="${config.xdg.cacheHome}/nvim/luac"
+        if [[ -d "$luac" ]]; then
+          run find "$luac" -maxdepth 1 -type f \
+            -name '${replaceStrings [ "/" ] [ "%2f" ] "${config.xdg.configHome}/nvim/"}*' \
+            -exec rm -f {} +
+        fi
       '';
 
       packages = with pkgs; concatLists [
