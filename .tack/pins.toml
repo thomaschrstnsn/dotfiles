@@ -22,6 +22,10 @@ frozen = "ff0e21a414d4547183396da1b44a66f2577b65e9"
 
 [inputs.determinate]
 url = "https://flakehub.com/f/DeterminateSystems/determinate/*.tar.gz"
+# follow nixpkgs only at the top level: determinate-nix (nested `nix` input) must
+# keep its own nixpkgs so it substitutes from Determinate's cache instead of building
+exclude_follow = ["nixpkgs"]
+follows.nixpkgs = "nixpkgs"
 
 [inputs.claude-code]
 url = "github:sadjow/claude-code-nix?ref=latest"

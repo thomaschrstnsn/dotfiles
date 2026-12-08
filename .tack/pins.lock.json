@@ -9,9 +9,9 @@
   },
   "agenix": {
     "type": "tarball",
-    "url": "https://flake-archives.flakehub.com/v7/0189dfd6-9139-7688-935f-fbe95e8d2a0f/0189dfd6-91fb-7bb4-9fd7-ac52b8972258/018c881c-43eb-7268-8c31-114bc555963f?Expires=1796162273&Signature=ab7soAYvMELt7uu9awK7ygZuy0VJzRzYZLyXMfn8HDSKPMZLey7qxzvbBi2a3M6~kg2J1G2GtNKt6SNPpJUtNfZ~b-3VqFSaKuypzXSm2C2JkW4gIBJurQlzmfpDuKcRMkjHrbT-qfwPc6Y9VUKQTbWCXbcA1CWkg4Fav4rGsVU1y8P2Cp5jioID1tIAvsszBT1DLJh5V5vIRVZO0MfG9ZRl0Ko6UowNya6e5NDXSQlpw6vYsmxn59Jx6~vDe5EGqGVVN3dSEVSKXDaZJ2wprg15ZFozWbDMi3PdeLQwFxP2e4W9Jqq5f2QVbFYkfehJy8Thqc85RYc~hAXC6~7ytQ__&Key-Pair-Id=K18V4VUL1D76YD",
+    "url": "https://api.flakehub.com/f/pinned/ryantm/agenix/0.14.1/018c881c-43eb-7268-8c31-114bc555963f/source.tar.gz",
     "narHash": "sha256-ipqShkBmHKC9ft1ZAsA6aeKps32k7+XZSPwfxeHLsAU=",
-    "lastModified": 1703090604
+    "lastModified": 1703089996
   },
   "claude-code": {
     "type": "github",
@@ -31,9 +31,9 @@
   },
   "determinate": {
     "type": "tarball",
-    "url": "https://flake-archives.flakehub.com/v7/customer-0189d603-3657-7f87-9e02-e3fa70d85df0/0190dc10-47cd-7515-b954-059df3510cbe/01a1f12b-29f0-7623-8ebb-9b32a98f9538?Expires=1796162273&Signature=ONaWn9-SF6sH1wGihhNxuMjTOSwj8R1e6gwWrRnVfdrXbC-sgO9nGs-IFHSHlR2jLIM5B9S9BnpQZocGJkmsPELbUKwZceLQ05MLdibx0dHyHcDcsFPNMLyoMP0fxVK7Ijzxb~5y3nsYsji05V-XYhdCQipZ~3EegfqLQyTUUtbIYhdjIfMmaMEeVIp8h81PFSqArBQ5W9vZkDAUheMFR9fWO5rhTjCFuRu9LpU5EvlSjFkmxuZ4iSPcxjenTixwCtkcAH53cZpfQrn0zI0HmL7ItTQJmDOF7IRyecP9Dsaq361rDFXN~gEL4Vq~C3dDGLHX~BVTDNw8u-BZc1~PiA__&Key-Pair-Id=K18V4VUL1D76YD",
+    "url": "https://api.flakehub.com/f/pinned/DeterminateSystems/determinate/3.24.3/01a1f12b-29f0-7623-8ebb-9b32a98f9538/source.tar.gz",
     "narHash": "sha256-cIFgw0dKxzQULB8OSVLsXSrKfPfWzfzJA17rss9dqCg=",
-    "lastModified": 1795047501
+    "lastModified": 1795047249
   },
   "ghostty": {
     "type": "github",
