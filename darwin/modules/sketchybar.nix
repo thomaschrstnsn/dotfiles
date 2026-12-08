@@ -50,8 +50,9 @@ in
   config = mkIf cfg.enable {
     services.sketchybar = {
       enable = true;
-      extraPackages = optionals config.tc.aerospace.enable [ config.services.aerospace.package ]
-        ++ optionals (cfg.headset != null) [ pkgs.blueutil ];
+      # blueutil: Bluetooth power toggle, and (dis)connecting the headset.
+      extraPackages = [ pkgs.blueutil ]
+        ++ optionals config.tc.aerospace.enable [ config.services.aerospace.package ];
       config = ''
         #!/bin/bash
         export CONFIG_DIR=${configDir}

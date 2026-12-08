@@ -191,6 +191,17 @@ sketchybar --add item bluetooth right \
 	click_script="$PLUGIN_DIR/bluetooth.sh '$HEADSET' toggle" \
 	--subscribe bluetooth system_woke volume_change bar_display_change
 
+# Bluetooth power, icon only. Click switches Bluetooth off (or back on), e.g.
+# so the desk trackpad stops reconnecting from the other end of the house.
+# Polled to catch changes made from Control Centre.
+sep bt_power right
+sketchybar --add item bt_power right \
+	--set bt_power "${tight[@]}" update_freq=15 \
+	label.drawing=off icon.padding_right=2 \
+	script="$PLUGIN_DIR/bt_power.sh" \
+	click_script="$PLUGIN_DIR/bt_power.sh toggle" \
+	--subscribe bt_power system_woke
+
 # VPN state (scutil), icon only, polled. Click opens Azure VPN Client.
 sep vpn right
 sketchybar --add item vpn right \
