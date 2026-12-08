@@ -45,6 +45,7 @@ local function review_pr(arg)
 			vim.api.nvim_set_current_buf(bufnr)
 		end
 		require("octo.reviews").start_or_resume_review()
+		jj_pr.splash_close()
 	end)
 end
 

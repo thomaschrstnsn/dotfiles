@@ -16,8 +16,11 @@ let
         >&2 echo "Usage: review <number|github PR url>"
         exit 1
       fi
-      # wait for VeryLazy so the LazyVim UI is set up before the review opens
-      exec nvim -c "autocmd User VeryLazy ++once ${reviewCommand} $1"
+      # the splash names buffer 1 so the snacks dashboard is skipped, and shows
+      # progress; wait for VeryLazy so the LazyVim UI is set up before the review opens
+      REVIEW_PR="$1" exec nvim \
+        -c "lua require('tc.jj_pr').splash(vim.env.REVIEW_PR)" \
+        -c "autocmd User VeryLazy ++once execute '${reviewCommand} ' .. \$REVIEW_PR"
     '';
   };
 

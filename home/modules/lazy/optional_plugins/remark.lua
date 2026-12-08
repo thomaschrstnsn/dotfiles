@@ -38,6 +38,7 @@ local function review_pr(arg)
 	end
 	vim.g.review_pr = { number = pr.number, base = pr.baseRefName, url = pr.url }
 	zdiff_pr()
+	jj_pr.splash_close()
 end
 
 local function pr_target()
