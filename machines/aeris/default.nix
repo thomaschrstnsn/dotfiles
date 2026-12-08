@@ -89,11 +89,11 @@ in
         "exiv2"
       ];
       extraCasks = [
-        "arc"
         "ghostty"
         "google-drive"
         "istat-menus@6"
         "karabiner-elements"
+        "zen"
       ];
       extraTaps = [
       ];
@@ -101,7 +101,7 @@ in
     jankyborders.enable = true;
     skhd = {
       enable = true;
-      browser = "Arc";
+      browser = "Zen";
       terminal = "ghostty";
       extraAppShortcuts = {
         "hyper - z" = "Spotify";
