@@ -64,8 +64,8 @@ local function patch_github_exporter()
 end
 
 -- zdiff has no API for its sessions, so this reaches into its internals
-local function zdiff_session()
-	local buf = vim.api.nvim_get_current_buf()
+local function zdiff_session(buf)
+	buf = buf or vim.api.nvim_get_current_buf()
 	for _, session in pairs(require("zdiff")._sessions) do
 		if session.buf == buf then
 			return session
@@ -183,11 +183,158 @@ local function zdiff_jump(dir)
 	end
 end
 
+--- " (7/15)" for file index, when the diff spans more than 10 files
+local function file_progress(session, file_index)
+	local total = #session.model.files
+	if total > 10 then
+		return string.format(" (%d/%d)", file_index, total)
+	end
+end
+
+--- show file_progress at the end of every file header line, as virtual text
+--- so the buffer text (which zdiff and zdiff_comment parse) stays untouched
+local progress_ns = vim.api.nvim_create_namespace("tc.zdiff_progress")
+local function patch_render()
+	local Session = require("zdiff.session")
+	local render = Session.render
+	Session.render = function(self, ...)
+		render(self, ...)
+		vim.api.nvim_buf_clear_namespace(self.buf, progress_ns, 0, -1)
+		for line, file_index in pairs(self.rendered.file_lines) do
+			local progress = file_progress(self, file_index)
+			if progress then
+				vim.api.nvim_buf_set_extmark(self.buf, progress_ns, line - 1, #self.rendered.lines[line], {
+					virt_text = { { progress, "Comment" } },
+					virt_text_pos = "inline",
+				})
+			end
+		end
+	end
+end
+
+--- sticky file header: when the header line of the file at the top of a zdiff
+--- window has scrolled off, show it in a float over the first line, styled
+--- like treesitter-context (which can't attach itself: zdiff has no parser)
+local sticky_ns = vim.api.nvim_create_namespace("tc.zdiff_sticky")
+local sticky = {} -- win -> { win = float, buf = scratch }
+
+local function sticky_close(win)
+	local s = sticky[win]
+	if s then
+		pcall(vim.api.nvim_win_close, s.win, true)
+		pcall(vim.api.nvim_buf_delete, s.buf, { force = true })
+		sticky[win] = nil
+	end
+end
+
+local function sticky_update(win)
+	if not vim.api.nvim_win_is_valid(win) then
+		return sticky_close(win)
+	end
+	local buf = vim.api.nvim_win_get_buf(win)
+	local session = vim.bo[buf].filetype == "zdiff" and zdiff_session(buf)
+	local rendered = session and session.rendered
+	local top = vim.fn.line("w0", win)
+	local file_index = rendered and rendered.file_at_line[top]
+	local header
+	if file_index then
+		for line, index in pairs(rendered.file_lines) do
+			if index == file_index then
+				header = line
+				break
+			end
+		end
+	end
+	if not header or header >= top then
+		return sticky_close(win)
+	end
+
+	local s = sticky[win]
+	if not s or not vim.api.nvim_win_is_valid(s.win) then
+		sticky_close(win)
+		s = { buf = vim.api.nvim_create_buf(false, true) }
+		vim.bo[s.buf].bufhidden = "wipe"
+		sticky[win] = s
+	end
+	local text = rendered.lines[header]
+	local progress = file_progress(session, file_index)
+	vim.api.nvim_buf_set_lines(s.buf, 0, -1, false, { text .. (progress or "") })
+	vim.api.nvim_buf_clear_namespace(s.buf, sticky_ns, 0, -1)
+	vim.api.nvim_buf_set_extmark(s.buf, sticky_ns, 0, 0, {
+		end_row = 1,
+		hl_group = "TreesitterContextBottom",
+		hl_eol = true,
+		priority = 1,
+	})
+	if progress then
+		vim.api.nvim_buf_set_extmark(s.buf, sticky_ns, 0, #text, { end_col = #text + #progress, hl_group = "Comment", priority = 10 })
+	end
+	for _, hl in ipairs(rendered.highlights) do
+		if hl.line == header then
+			vim.api.nvim_buf_set_extmark(s.buf, sticky_ns, 0, hl.start_col, {
+				end_col = hl.end_col >= 0 and hl.end_col or #text,
+				hl_group = hl.group,
+				priority = 10,
+			})
+		end
+	end
+
+	local textoff = vim.fn.getwininfo(win)[1].textoff
+	local config = {
+		relative = "win",
+		win = win,
+		row = 0,
+		col = textoff,
+		width = math.max(1, vim.api.nvim_win_get_width(win) - textoff),
+		height = 1,
+		focusable = false,
+		style = "minimal",
+		zindex = 20,
+	}
+	if s.win and vim.api.nvim_win_is_valid(s.win) then
+		vim.api.nvim_win_set_config(s.win, config)
+	else
+		config.noautocmd = true
+		s.win = vim.api.nvim_open_win(s.buf, false, config)
+		vim.wo[s.win].winhighlight = "NormalFloat:TreesitterContext"
+	end
+end
+
+local function sticky_setup()
+	local group = vim.api.nvim_create_augroup("tc.zdiff_sticky", { clear = true })
+	vim.api.nvim_create_autocmd({ "WinScrolled", "WinResized", "CursorMoved", "TextChanged", "BufWinEnter" }, {
+		group = group,
+		callback = function()
+			-- every window showing a zdiff buffer, plus ones that just stopped
+			local wins = {}
+			for win in pairs(sticky) do
+				wins[win] = true
+			end
+			for _, win in ipairs(vim.api.nvim_list_wins()) do
+				if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "zdiff" then
+					wins[win] = true
+				end
+			end
+			for win in pairs(wins) do
+				sticky_update(win)
+			end
+		end,
+	})
+	vim.api.nvim_create_autocmd("WinClosed", {
+		group = group,
+		callback = function(ev)
+			sticky_close(tonumber(ev.match))
+		end,
+	})
+end
+
 return {
 	{
 		"martindur/zdiff.nvim",
 		cmd = "Zdiff",
+		config = patch_render,
 		init = function()
+			sticky_setup()
 			vim.api.nvim_create_autocmd("FileType", {
 				pattern = "zdiff",
 				callback = function(ev)
