@@ -333,6 +333,9 @@ in
         bind j select-pane -D
         bind k select-pane -U
         bind l select-pane -R
+        # previous / next window (ghostty cmd+h / cmd+l); builtin `n` is taken by zk
+        bind -r H previous-window
+        bind -r L next-window
 
         # Join marked pane (builtin: prefix m marks, prefix M clears) next to current
         bind J join-pane

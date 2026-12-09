@@ -75,6 +75,9 @@ in
             ''super+k=text:\x00\x1b[44;5u''
             # cmd+j: jjui popup = prefix (C-Space, NUL) + C-j (LF)
             ''super+j=text:\x00\x0a''
+            # cmd+h / cmd+l: previous / next tmux window = prefix + H / L
+            ''super+h=text:\x00H''
+            ''super+l=text:\x00L''
           ];
           background-blur = true;
           background-opacity = cfg.windowBackgroundOpacity;
