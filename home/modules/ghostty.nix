@@ -7,6 +7,11 @@ let
   shaders = {
     cursor_blaze = ./ghostty/shaders/cursor_blaze.glsl;
     cursor_blaze_tapered = ./ghostty/shaders/cursor_blaze_tapered.glsl;
+    # https://github.com/AlexArrufat/ghostty-lantern-cursor @ f024a6c (v1.1.2), needs ghostty >= 1.4
+    lantern_cursor =
+      if pkgs.stdenv.hostPlatform.isDarwin
+      then ./ghostty/shaders/lantern_cursor.glsl
+      else ./ghostty/shaders/lantern_cursor_linux.glsl;
     mnoise = ./ghostty/shaders/mnoise.glsl;
     underwater = ./ghostty/shaders/underwater.glsl;
     underwater_moving = ./ghostty/shaders/underwater_moving.glsl;
@@ -51,7 +56,7 @@ in
     lightAndDarkMode.enable = mkEnableOption "Support both light and dark mode" // { default = true; };
 
     shaders = mkOption {
-      type = listOf (enum [ "cursor_blaze" "cursor_blaze_tapered" "mnoise" "underwater" "underwater_moving" ]);
+      type = listOf (enum [ "cursor_blaze" "cursor_blaze_tapered" "lantern_cursor" "mnoise" "underwater" "underwater_moving" ]);
       description = "shaders to enable";
       default = [ "cursor_blaze_tapered" "underwater" "mnoise" ];
     };
@@ -105,6 +110,11 @@ in
           { font-family = cfg.font.family; })
         (mkIf (cfg.shaders != [ ]) {
           custom-shader = map (s: "${shaders."${s}"}") cfg.shaders;
+        })
+        # lantern draws trail/glow/embers in the cursor color: use cursor_blaze's amber
+        (mkIf (elem "lantern_cursor" cfg.shaders) {
+          cursor-color = "#ffb929";
+          cursor-text = "#191724";
         })
       ];
     };

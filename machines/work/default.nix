@@ -50,7 +50,7 @@ in
       font.family = "Sarasa Term SC";
       windowBackgroundOpacity = 0.90;
       package = null;
-      shaders = [ "cursor_blaze_tapered" ];
+      shaders = [ "lantern_cursor" ];
     };
     jj = {
       enable = true;
