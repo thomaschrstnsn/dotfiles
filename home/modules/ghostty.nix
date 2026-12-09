@@ -90,6 +90,10 @@ in
           window-decoration = if pkgs.stdenv.hostPlatform.isDarwin then "auto" else "none"; # needs to be auto on macos for rounded corners
           window-padding-color = "extend";
         }
+        (mkIf pkgs.stdenv.hostPlatform.isDarwin {
+          # homebrew skips the cask (auto_updates true), so let ghostty update itself
+          auto-update = "download";
+        })
         (mkIf (cfg.font.family != null)
           { font-family = cfg.font.family; })
         (mkIf (cfg.shaders != [ ]) {
