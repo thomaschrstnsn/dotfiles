@@ -1,0 +1,1702 @@
+{
+  "name": "eg",
+  "options": [
+    {
+      "name": [
+        "-h",
+        "--help"
+      ],
+      "description": "Print help"
+    },
+    {
+      "name": [
+        "-V",
+        "--version"
+      ],
+      "description": "Print version"
+    }
+  ],
+  "subcommands": [
+    {
+      "name": "status",
+      "options": [
+        {
+          "name": [
+            "-o",
+            "--output"
+          ],
+          "description": "Pipe output to file",
+          "args": {
+            "name": "file",
+            "template": "filepaths"
+          }
+        },
+        {
+          "name": [
+            "-w",
+            "--watch"
+          ],
+          "description": "Refresh status every 5 seconds until Ctrl-C"
+        },
+        {
+          "name": "--label",
+          "description": "Only show containers carrying this metadata, e.g. company=mft1. A bare KEY matches any value. Repeat the flag to require several. Matching is exact and case-sensitive",
+          "args": {
+            "name": "key=value"
+          }
+        },
+        {
+          "name": "--combine",
+          "description": "Show several contexts in one table, grouped by context in the order given, e.g. dev,prod. Takes no CTX or CONTAINER. `eg dev,prod` is short for this",
+          "args": {
+            "name": "ctx",
+            "generators": {
+              "script": [
+                "eg",
+                "ctx",
+                "show"
+              ],
+              "skipLines": 1,
+              "field": 0,
+              "cache": {
+                "ttl": 60000
+              }
+            }
+          }
+        },
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "args": [
+        {
+          "name": "ctx",
+          "isOptional": true,
+          "generators": {
+            "script": [
+              "eg",
+              "ctx",
+              "show"
+            ],
+            "skipLines": 1,
+            "field": 0,
+            "cache": {
+              "ttl": 60000
+            }
+          }
+        },
+        {
+          "name": "container",
+          "isOptional": true,
+          "generators": {
+            "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+            "json": {
+              "name": "\u0001$.name\u0001",
+              "description": "\u0001$.description\u0001",
+              "lines": true
+            },
+            "cache": {
+              "ttl": 1800000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "start",
+      "description": "Start a container and follow its logs until it is up (healthy, or still running after 10s without a health check)",
+      "options": [
+        {
+          "name": "--detach",
+          "description": "Start it and print the job id instead of following its logs until it is up"
+        },
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "args": [
+        {
+          "name": "ctx",
+          "isOptional": true,
+          "generators": {
+            "script": [
+              "eg",
+              "ctx",
+              "show"
+            ],
+            "skipLines": 1,
+            "field": 0,
+            "cache": {
+              "ttl": 60000
+            }
+          }
+        },
+        {
+          "name": "container",
+          "isOptional": true,
+          "generators": {
+            "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+            "json": {
+              "name": "\u0001$.name\u0001",
+              "description": "\u0001$.description\u0001",
+              "lines": true
+            },
+            "cache": {
+              "ttl": 1800000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "stop",
+      "options": [
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "args": [
+        {
+          "name": "ctx",
+          "isOptional": true,
+          "generators": {
+            "script": [
+              "eg",
+              "ctx",
+              "show"
+            ],
+            "skipLines": 1,
+            "field": 0,
+            "cache": {
+              "ttl": 60000
+            }
+          }
+        },
+        {
+          "name": "container",
+          "isOptional": true,
+          "generators": {
+            "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+            "json": {
+              "name": "\u0001$.name\u0001",
+              "description": "\u0001$.description\u0001",
+              "lines": true
+            },
+            "cache": {
+              "ttl": 1800000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "rm",
+      "description": "Remove a container, killing it first if it is running",
+      "options": [
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "args": [
+        {
+          "name": "ctx",
+          "isOptional": true,
+          "generators": {
+            "script": [
+              "eg",
+              "ctx",
+              "show"
+            ],
+            "skipLines": 1,
+            "field": 0,
+            "cache": {
+              "ttl": 60000
+            }
+          }
+        },
+        {
+          "name": "container",
+          "isOptional": true,
+          "generators": {
+            "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+            "json": {
+              "name": "\u0001$.name\u0001",
+              "description": "\u0001$.description\u0001",
+              "lines": true
+            },
+            "cache": {
+              "ttl": 1800000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "restart",
+      "description": "Restart a container, following the old process's logs on its way down and the new one's until it is up",
+      "options": [
+        {
+          "name": "--detach",
+          "description": "Start it and print the job id instead of following its logs until it is up"
+        },
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "args": [
+        {
+          "name": "ctx",
+          "isOptional": true,
+          "generators": {
+            "script": [
+              "eg",
+              "ctx",
+              "show"
+            ],
+            "skipLines": 1,
+            "field": 0,
+            "cache": {
+              "ttl": 60000
+            }
+          }
+        },
+        {
+          "name": "container",
+          "isOptional": true,
+          "generators": {
+            "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+            "json": {
+              "name": "\u0001$.name\u0001",
+              "description": "\u0001$.description\u0001",
+              "lines": true
+            },
+            "cache": {
+              "ttl": 1800000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "deploy",
+      "options": [
+        {
+          "name": [
+            "-t",
+            "--tag"
+          ],
+          "args": {
+            "name": "tag"
+          }
+        },
+        {
+          "name": [
+            "-r",
+            "--registry"
+          ],
+          "description": "Override the image registry (e.g. when migrating from an old registry to a new one). The repository is kept from the currently deployed image unless --repository is also specified",
+          "args": {
+            "name": "registry"
+          }
+        },
+        {
+          "name": "--repository",
+          "description": "Override the image repository (use together with --registry when both differ)",
+          "args": {
+            "name": "repository"
+          }
+        },
+        {
+          "name": "--auth-scope",
+          "description": "Pin the container to this API audience (its `evergreen.auth_scope` label), e.g. api://<id> or api://<id>/.default. Omit to keep the container's current one",
+          "args": {
+            "name": "audience"
+          }
+        },
+        {
+          "name": "--detach",
+          "description": "Start the deploy and print its id instead of following it"
+        },
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "args": [
+        {
+          "name": "ctx",
+          "isOptional": true,
+          "generators": {
+            "script": [
+              "eg",
+              "ctx",
+              "show"
+            ],
+            "skipLines": 1,
+            "field": 0,
+            "cache": {
+              "ttl": 60000
+            }
+          }
+        },
+        {
+          "name": "container",
+          "isOptional": true,
+          "generators": {
+            "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+            "json": {
+              "name": "\u0001$.name\u0001",
+              "description": "\u0001$.description\u0001",
+              "lines": true
+            },
+            "cache": {
+              "ttl": 1800000
+            }
+          }
+        },
+        {
+          "name": "config",
+          "isOptional": true
+        }
+      ]
+    },
+    {
+      "name": "promote",
+      "description": "Promote a successful deployment from one context to another (e.g. from staging to production)",
+      "options": [
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "args": [
+        {
+          "name": "ctx",
+          "isOptional": true,
+          "generators": {
+            "script": [
+              "eg",
+              "ctx",
+              "show"
+            ],
+            "skipLines": 1,
+            "field": 0,
+            "cache": {
+              "ttl": 60000
+            }
+          }
+        },
+        {
+          "name": "container",
+          "isOptional": true,
+          "generators": {
+            "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+            "json": {
+              "name": "\u0001$.name\u0001",
+              "description": "\u0001$.description\u0001",
+              "lines": true
+            },
+            "cache": {
+              "ttl": 1800000
+            }
+          }
+        },
+        {
+          "name": "destination_ctx",
+          "isOptional": true,
+          "generators": {
+            "script": [
+              "eg",
+              "ctx",
+              "show"
+            ],
+            "skipLines": 1,
+            "field": 0,
+            "cache": {
+              "ttl": 60000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "rollback",
+      "description": "Roll a container back to a version it ran earlier, picked from its deployment history",
+      "options": [
+        {
+          "name": [
+            "-d",
+            "--days"
+          ],
+          "description": "How far back in the deployment history to look for versions (default: 30 days) [default: 30]",
+          "args": {
+            "name": "days"
+          }
+        },
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "args": [
+        {
+          "name": "ctx",
+          "isOptional": true,
+          "generators": {
+            "script": [
+              "eg",
+              "ctx",
+              "show"
+            ],
+            "skipLines": 1,
+            "field": 0,
+            "cache": {
+              "ttl": 60000
+            }
+          }
+        },
+        {
+          "name": "container",
+          "isOptional": true,
+          "generators": {
+            "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+            "json": {
+              "name": "\u0001$.name\u0001",
+              "description": "\u0001$.description\u0001",
+              "lines": true
+            },
+            "cache": {
+              "ttl": 1800000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "attach",
+      "description": "Follow a deploy, from its beginning, until it ends (Ctrl-C only stops following)",
+      "options": [
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "args": {
+        "name": "[ctx] deploy_id",
+        "isVariadic": true,
+        "generators": {
+          "script": [
+            "eg",
+            "ctx",
+            "show"
+          ],
+          "skipLines": 1,
+          "field": 0,
+          "cache": {
+            "ttl": 60000
+          }
+        }
+      }
+    },
+    {
+      "name": "cancel",
+      "description": "Cancel a running deploy at its next safe point",
+      "options": [
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "args": {
+        "name": "[ctx] deploy_id",
+        "isVariadic": true,
+        "generators": {
+          "script": [
+            "eg",
+            "ctx",
+            "show"
+          ],
+          "skipLines": 1,
+          "field": 0,
+          "cache": {
+            "ttl": 60000
+          }
+        }
+      }
+    },
+    {
+      "name": "diff",
+      "description": "Compare running versions between two contexts",
+      "options": [
+        {
+          "name": [
+            "-a",
+            "--all"
+          ],
+          "description": "Also show containers that exist in only one context"
+        },
+        {
+          "name": [
+            "-o",
+            "--output"
+          ],
+          "description": "Pipe output to file",
+          "args": {
+            "name": "file",
+            "template": "filepaths"
+          }
+        },
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "args": [
+        {
+          "name": "src_ctx",
+          "isOptional": true,
+          "generators": {
+            "script": [
+              "eg",
+              "ctx",
+              "show"
+            ],
+            "skipLines": 1,
+            "field": 0,
+            "cache": {
+              "ttl": 60000
+            }
+          }
+        },
+        {
+          "name": "target_ctx",
+          "isOptional": true,
+          "generators": {
+            "script": [
+              "eg",
+              "ctx",
+              "show"
+            ],
+            "skipLines": 1,
+            "field": 0,
+            "cache": {
+              "ttl": 60000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "stale",
+      "description": "Check running containers for a newer build in their registry. lazer_trader containers are only matched against builds of the branch and executor they run",
+      "options": [
+        {
+          "name": "--label",
+          "description": "Only check containers carrying this metadata, e.g. company=mft1. Repeat to require several",
+          "args": {
+            "name": "key=value"
+          }
+        },
+        {
+          "name": [
+            "-o",
+            "--output"
+          ],
+          "description": "Pipe output to file",
+          "args": {
+            "name": "file",
+            "template": "filepaths"
+          }
+        },
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "args": [
+        {
+          "name": "ctx",
+          "isOptional": true,
+          "generators": {
+            "script": [
+              "eg",
+              "ctx",
+              "show"
+            ],
+            "skipLines": 1,
+            "field": 0,
+            "cache": {
+              "ttl": 60000
+            }
+          }
+        },
+        {
+          "name": "container",
+          "isOptional": true,
+          "generators": {
+            "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+            "json": {
+              "name": "\u0001$.name\u0001",
+              "description": "\u0001$.description\u0001",
+              "lines": true
+            },
+            "cache": {
+              "ttl": 1800000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "logs",
+      "description": "View container logs (-f to follow)",
+      "options": [
+        {
+          "name": [
+            "-n",
+            "--lines"
+          ],
+          "description": "Number of log lines to fetch (default: 50) [default: 50]",
+          "args": {
+            "name": "lines"
+          }
+        },
+        {
+          "name": [
+            "-f",
+            "--follow"
+          ],
+          "description": "Follow (tail) log output continuously"
+        },
+        {
+          "name": [
+            "-o",
+            "--output"
+          ],
+          "description": "Pipe output to file",
+          "args": {
+            "name": "file",
+            "template": "filepaths"
+          }
+        },
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "args": [
+        {
+          "name": "ctx",
+          "isOptional": true,
+          "generators": {
+            "script": [
+              "eg",
+              "ctx",
+              "show"
+            ],
+            "skipLines": 1,
+            "field": 0,
+            "cache": {
+              "ttl": 60000
+            }
+          }
+        },
+        {
+          "name": "container",
+          "isOptional": true,
+          "generators": {
+            "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+            "json": {
+              "name": "\u0001$.name\u0001",
+              "description": "\u0001$.description\u0001",
+              "lines": true
+            },
+            "cache": {
+              "ttl": 1800000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "history",
+      "description": "Show deployment history",
+      "options": [
+        {
+          "name": [
+            "-d",
+            "--days"
+          ],
+          "description": "Number of days of history to show (default: 7) [default: 7]",
+          "args": {
+            "name": "days"
+          }
+        },
+        {
+          "name": [
+            "-o",
+            "--output"
+          ],
+          "description": "Pipe output to file",
+          "args": {
+            "name": "file",
+            "template": "filepaths"
+          }
+        },
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "args": [
+        {
+          "name": "ctx",
+          "isOptional": true,
+          "generators": {
+            "script": [
+              "eg",
+              "ctx",
+              "show"
+            ],
+            "skipLines": 1,
+            "field": 0,
+            "cache": {
+              "ttl": 60000
+            }
+          }
+        },
+        {
+          "name": "container",
+          "isOptional": true,
+          "generators": {
+            "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+            "json": {
+              "name": "\u0001$.name\u0001",
+              "description": "\u0001$.description\u0001",
+              "lines": true
+            },
+            "cache": {
+              "ttl": 1800000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "config",
+      "description": "Manage deployment config",
+      "options": [
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "subcommands": [
+        {
+          "name": "show",
+          "description": "Show the deployment config for a container",
+          "options": [
+            {
+              "name": [
+                "-o",
+                "--output"
+              ],
+              "description": "Pipe output to file",
+              "args": {
+                "name": "file",
+                "template": "filepaths"
+              }
+            },
+            {
+              "name": [
+                "-h",
+                "--help"
+              ],
+              "description": "Print help"
+            }
+          ],
+          "args": [
+            {
+              "name": "ctx",
+              "isOptional": true,
+              "generators": {
+                "script": [
+                  "eg",
+                  "ctx",
+                  "show"
+                ],
+                "skipLines": 1,
+                "field": 0,
+                "cache": {
+                  "ttl": 60000
+                }
+              }
+            },
+            {
+              "name": "container",
+              "isOptional": true,
+              "generators": {
+                "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+                "json": {
+                  "name": "\u0001$.name\u0001",
+                  "description": "\u0001$.description\u0001",
+                  "lines": true
+                },
+                "cache": {
+                  "ttl": 1800000
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "help",
+          "description": "Print this message or the help of the given subcommand(s)",
+          "loadHelp": [
+            "eg",
+            "config",
+            "help"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "env",
+      "description": "Manage a container's environment variables",
+      "options": [
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "subcommands": [
+        {
+          "name": "set",
+          "description": "Set an environment variable on a container, restarting it if it is running",
+          "options": [
+            {
+              "name": [
+                "-h",
+                "--help"
+              ],
+              "description": "Print help (see a summary with '-h')"
+            }
+          ],
+          "args": [
+            {
+              "name": "ctx",
+              "isOptional": true,
+              "generators": {
+                "script": [
+                  "eg",
+                  "ctx",
+                  "show"
+                ],
+                "skipLines": 1,
+                "field": 0,
+                "cache": {
+                  "ttl": 60000
+                }
+              }
+            },
+            {
+              "name": "container",
+              "isOptional": true,
+              "generators": {
+                "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+                "json": {
+                  "name": "\u0001$.name\u0001",
+                  "description": "\u0001$.description\u0001",
+                  "lines": true
+                },
+                "cache": {
+                  "ttl": 1800000
+                }
+              }
+            },
+            {
+              "name": "key=value",
+              "isOptional": true
+            }
+          ]
+        },
+        {
+          "name": "unset",
+          "description": "Clear an environment variable from a container, restarting it if it is running",
+          "options": [
+            {
+              "name": [
+                "-h",
+                "--help"
+              ],
+              "description": "Print help"
+            }
+          ],
+          "args": [
+            {
+              "name": "ctx",
+              "isOptional": true,
+              "generators": {
+                "script": [
+                  "eg",
+                  "ctx",
+                  "show"
+                ],
+                "skipLines": 1,
+                "field": 0,
+                "cache": {
+                  "ttl": 60000
+                }
+              }
+            },
+            {
+              "name": "container",
+              "isOptional": true,
+              "generators": {
+                "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+                "json": {
+                  "name": "\u0001$.name\u0001",
+                  "description": "\u0001$.description\u0001",
+                  "lines": true
+                },
+                "cache": {
+                  "ttl": 1800000
+                }
+              }
+            },
+            {
+              "name": "key",
+              "isOptional": true
+            }
+          ]
+        },
+        {
+          "name": "list",
+          "description": "List a container's environment variables",
+          "options": [
+            {
+              "name": [
+                "-o",
+                "--output"
+              ],
+              "description": "Pipe output to file",
+              "args": {
+                "name": "file",
+                "template": "filepaths"
+              }
+            },
+            {
+              "name": [
+                "-h",
+                "--help"
+              ],
+              "description": "Print help"
+            }
+          ],
+          "args": [
+            {
+              "name": "ctx",
+              "isOptional": true,
+              "generators": {
+                "script": [
+                  "eg",
+                  "ctx",
+                  "show"
+                ],
+                "skipLines": 1,
+                "field": 0,
+                "cache": {
+                  "ttl": 60000
+                }
+              }
+            },
+            {
+              "name": "container",
+              "isOptional": true,
+              "generators": {
+                "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+                "json": {
+                  "name": "\u0001$.name\u0001",
+                  "description": "\u0001$.description\u0001",
+                  "lines": true
+                },
+                "cache": {
+                  "ttl": 1800000
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "help",
+          "description": "Print this message or the help of the given subcommand(s)",
+          "loadHelp": [
+            "eg",
+            "env",
+            "help"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "meta",
+      "description": "Manage a container's metadata",
+      "options": [
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "subcommands": [
+        {
+          "name": "set",
+          "description": "Set a metadata entry on a container, restarting it if it is running",
+          "options": [
+            {
+              "name": [
+                "-h",
+                "--help"
+              ],
+              "description": "Print help (see a summary with '-h')"
+            }
+          ],
+          "args": [
+            {
+              "name": "ctx",
+              "isOptional": true,
+              "generators": {
+                "script": [
+                  "eg",
+                  "ctx",
+                  "show"
+                ],
+                "skipLines": 1,
+                "field": 0,
+                "cache": {
+                  "ttl": 60000
+                }
+              }
+            },
+            {
+              "name": "container",
+              "isOptional": true,
+              "generators": {
+                "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+                "json": {
+                  "name": "\u0001$.name\u0001",
+                  "description": "\u0001$.description\u0001",
+                  "lines": true
+                },
+                "cache": {
+                  "ttl": 1800000
+                }
+              }
+            },
+            {
+              "name": "key=value",
+              "isOptional": true
+            }
+          ]
+        },
+        {
+          "name": "unset",
+          "description": "Clear a metadata entry from a container, restarting it if it is running",
+          "options": [
+            {
+              "name": [
+                "-h",
+                "--help"
+              ],
+              "description": "Print help"
+            }
+          ],
+          "args": [
+            {
+              "name": "ctx",
+              "isOptional": true,
+              "generators": {
+                "script": [
+                  "eg",
+                  "ctx",
+                  "show"
+                ],
+                "skipLines": 1,
+                "field": 0,
+                "cache": {
+                  "ttl": 60000
+                }
+              }
+            },
+            {
+              "name": "container",
+              "isOptional": true,
+              "generators": {
+                "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+                "json": {
+                  "name": "\u0001$.name\u0001",
+                  "description": "\u0001$.description\u0001",
+                  "lines": true
+                },
+                "cache": {
+                  "ttl": 1800000
+                }
+              }
+            },
+            {
+              "name": "key",
+              "isOptional": true
+            }
+          ]
+        },
+        {
+          "name": "list",
+          "description": "List a container's metadata",
+          "options": [
+            {
+              "name": [
+                "-o",
+                "--output"
+              ],
+              "description": "Pipe output to file",
+              "args": {
+                "name": "file",
+                "template": "filepaths"
+              }
+            },
+            {
+              "name": [
+                "-h",
+                "--help"
+              ],
+              "description": "Print help"
+            }
+          ],
+          "args": [
+            {
+              "name": "ctx",
+              "isOptional": true,
+              "generators": {
+                "script": [
+                  "eg",
+                  "ctx",
+                  "show"
+                ],
+                "skipLines": 1,
+                "field": 0,
+                "cache": {
+                  "ttl": 60000
+                }
+              }
+            },
+            {
+              "name": "container",
+              "isOptional": true,
+              "generators": {
+                "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+                "json": {
+                  "name": "\u0001$.name\u0001",
+                  "description": "\u0001$.description\u0001",
+                  "lines": true
+                },
+                "cache": {
+                  "ttl": 1800000
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "help",
+          "description": "Print this message or the help of the given subcommand(s)",
+          "loadHelp": [
+            "eg",
+            "meta",
+            "help"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "restart-policy",
+      "description": "Manage the restart policy for a container",
+      "options": [
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "subcommands": [
+        {
+          "name": "set",
+          "description": "Set the restart policy for a container",
+          "options": [
+            {
+              "name": [
+                "-h",
+                "--help"
+              ],
+              "description": "Print help"
+            }
+          ],
+          "args": [
+            {
+              "name": "ctx",
+              "isOptional": true,
+              "generators": {
+                "script": [
+                  "eg",
+                  "ctx",
+                  "show"
+                ],
+                "skipLines": 1,
+                "field": 0,
+                "cache": {
+                  "ttl": 60000
+                }
+              }
+            },
+            {
+              "name": "container",
+              "isOptional": true,
+              "generators": {
+                "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+                "json": {
+                  "name": "\u0001$.name\u0001",
+                  "description": "\u0001$.description\u0001",
+                  "lines": true
+                },
+                "cache": {
+                  "ttl": 1800000
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "help",
+          "description": "Print this message or the help of the given subcommand(s)",
+          "loadHelp": [
+            "eg",
+            "restart-policy",
+            "help"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shell",
+      "description": "Open an interactive shell in a running container",
+      "options": [
+        {
+          "name": "--cmd",
+          "description": "Command to run in the container (default: /bin/bash). Supports arguments, e.g. \"python manage.py shell\" [default: /bin/bash]",
+          "args": {
+            "name": "cmd"
+          }
+        },
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "args": [
+        {
+          "name": "ctx",
+          "isOptional": true,
+          "generators": {
+            "script": [
+              "eg",
+              "ctx",
+              "show"
+            ],
+            "skipLines": 1,
+            "field": 0,
+            "cache": {
+              "ttl": 60000
+            }
+          }
+        },
+        {
+          "name": "container",
+          "isOptional": true,
+          "generators": {
+            "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+            "json": {
+              "name": "\u0001$.name\u0001",
+              "description": "\u0001$.description\u0001",
+              "lines": true
+            },
+            "cache": {
+              "ttl": 1800000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "copy",
+      "description": "Copy a file or directory from a container to the local machine",
+      "options": [
+        {
+          "name": "--path",
+          "description": "Path inside the container to copy",
+          "args": {
+            "name": "path"
+          }
+        },
+        {
+          "name": "--output",
+          "description": "Local destination path (defaults to ./<filename>)",
+          "args": {
+            "name": "output",
+            "template": "filepaths"
+          }
+        },
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "args": [
+        {
+          "name": "ctx",
+          "isOptional": true,
+          "generators": {
+            "script": [
+              "eg",
+              "ctx",
+              "show"
+            ],
+            "skipLines": 1,
+            "field": 0,
+            "cache": {
+              "ttl": 60000
+            }
+          }
+        },
+        {
+          "name": "container",
+          "isOptional": true,
+          "generators": {
+            "script": "ctx=$(eg ctx show 2>/dev/null | awk 'BEGIN{n=split(ENVIRON[\"LIG_TOKENS\"],t,\"\\n\")} NR>1{c[$1]=1} END{for(i=3;i<n;i++) if(t[i] in c){print t[i]; exit}}'); [ -n \"$ctx\" ] || exit 0; dir=\"${XDG_CACHE_HOME:-$HOME/.cache}/lig-eg\"; f=\"$dir/$ctx\"; if [ -z \"$(find \"$f\" -mmin -30 2>/dev/null)\" ]; then mkdir -p \"$dir\"; eg status \"$ctx\" >\"$f.tmp\" 2>/dev/null && [ -s \"$f.tmp\" ] && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -f \"$f\" ] && awk 'NR==1{s=index($0,\"Status\"); v=index($0,\"Version\"); next} NF{split(substr($0,s),a,\" \"); split(substr($0,v),b,\" \"); printf \"{\\\"name\\\":\\\"%s\\\",\\\"description\\\":\\\"%s  %s\\\"}\\n\",$1,a[1],b[1]}' \"$f\"",
+            "json": {
+              "name": "\u0001$.name\u0001",
+              "description": "\u0001$.description\u0001",
+              "lines": true
+            },
+            "cache": {
+              "ttl": 1800000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "ctx",
+      "description": "Manage context mappings",
+      "options": [
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "subcommands": [
+        {
+          "name": "add",
+          "description": "Add or update a Docker server context mapping",
+          "options": [
+            {
+              "name": [
+                "-h",
+                "--help"
+              ],
+              "description": "Print help"
+            }
+          ],
+          "args": [
+            {
+              "name": "ctx",
+              "generators": {
+                "script": [
+                  "eg",
+                  "ctx",
+                  "show"
+                ],
+                "skipLines": 1,
+                "field": 0,
+                "cache": {
+                  "ttl": 60000
+                }
+              }
+            },
+            {
+              "name": "url"
+            },
+            {
+              "name": "auth_scope",
+              "isOptional": true
+            }
+          ]
+        },
+        {
+          "name": "show",
+          "description": "Show all context mappings",
+          "options": [
+            {
+              "name": [
+                "-h",
+                "--help"
+              ],
+              "description": "Print help"
+            }
+          ]
+        },
+        {
+          "name": "rm",
+          "description": "Remove a context mapping",
+          "options": [
+            {
+              "name": [
+                "-h",
+                "--help"
+              ],
+              "description": "Print help"
+            }
+          ],
+          "args": [
+            {
+              "name": "ctx",
+              "generators": {
+                "script": [
+                  "eg",
+                  "ctx",
+                  "show"
+                ],
+                "skipLines": 1,
+                "field": 0,
+                "cache": {
+                  "ttl": 60000
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "help",
+          "description": "Print this message or the help of the given subcommand(s)",
+          "loadHelp": [
+            "eg",
+            "ctx",
+            "help"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "completions",
+      "options": [
+        {
+          "name": [
+            "-o",
+            "--output"
+          ],
+          "description": "Pipe output to file",
+          "args": {
+            "name": "file",
+            "template": "filepaths"
+          }
+        },
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "args": [
+        {
+          "name": "shell",
+          "suggestions": [
+            "bash",
+            "elvish",
+            "fish",
+            "nushell",
+            "powershell",
+            "zsh"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "serve",
+      "options": [
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ]
+    },
+    {
+      "name": "self-update",
+      "description": "Trigger a self-update of the running evergreen serve container",
+      "options": [
+        {
+          "name": "--keep-mirror",
+          "description": "Keep the evergreen-mirror container after it exits, to read its logs with `docker logs evergreen-mirror` (removed by the next self-update)"
+        },
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "args": [
+        {
+          "name": "ctx",
+          "generators": {
+            "script": [
+              "eg",
+              "ctx",
+              "show"
+            ],
+            "skipLines": 1,
+            "field": 0,
+            "cache": {
+              "ttl": 60000
+            }
+          }
+        },
+        {
+          "name": "version",
+          "isOptional": true
+        }
+      ]
+    },
+    {
+      "name": "auth",
+      "description": "Manage authentication tokens",
+      "options": [
+        {
+          "name": [
+            "-h",
+            "--help"
+          ],
+          "description": "Print help"
+        }
+      ],
+      "subcommands": [
+        {
+          "name": "clear",
+          "description": "Clear cached auth token(s)",
+          "options": [
+            {
+              "name": "--scope",
+              "description": "Clear only the token for this specific Azure scope (clears all if omitted)",
+              "args": {
+                "name": "scope"
+              }
+            },
+            {
+              "name": [
+                "-h",
+                "--help"
+              ],
+              "description": "Print help"
+            }
+          ]
+        },
+        {
+          "name": "help",
+          "description": "Print this message or the help of the given subcommand(s)",
+          "loadHelp": [
+            "eg",
+            "auth",
+            "help"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "help",
+      "description": "Print this message or the help of the given subcommand(s)",
+      "loadHelp": [
+        "eg",
+        "help"
+      ]
+    }
+  ]
+}

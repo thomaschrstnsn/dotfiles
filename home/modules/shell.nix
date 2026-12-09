@@ -151,10 +151,22 @@ in
           substituteInPlace src/engine.rs --replace-fail \
             '"complete -C $argv[1]"' \
             '"set -p fish_complete_path $__fish_config_dir/completions (string split -n : -- $XDG_DATA_DIRS)/fish/vendor_completions.d; complete -C $argv[1]"'
+          # script generators only get $PATH; also hand them the line's tokens (newline-separated,
+          # the word under the cursor last) as $LIG_TOKENS, so they can depend on earlier args
+          # (lig-specs/eg.json lists the containers of the ctx typed before)
+          substituteInPlace src/engine.rs --replace-fail \
+            'let out = exec::run(cmd, &cx.env.cwd, &vars, timeout, cx.env.remote.as_deref());' \
+            'let mut vars = vars; vars.push(("LIG_TOKENS".into(), cx.tokens.join("\n"))); let out = exec::run(cmd, &cx.env.cwd, &vars, timeout, cx.env.remote.as_deref());'
         '';
       });
       # "shell": for commands without a lig spec, ask fish's own completions before parsing --help
       settings = recursiveUpdate { behavior.completers = [ "shell" ]; } cfg.lig.settings;
+    };
+
+    # hand-curated specs; start a new one with `lig specs new <cmd>` and move it here
+    xdg.configFile."lig/specs" = mkIf cfg.lig.enable {
+      source = ./lig-specs;
+      recursive = true;
     };
 
     programs.htop.enable = true;
