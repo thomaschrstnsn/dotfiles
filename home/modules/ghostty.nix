@@ -71,6 +71,10 @@ in
             "ctrl+enter=unbind" # fullscreen on linux
             "ctrl+,=unbind" # edit config on linux
             "super+t=unbind" # new tab (cmd+t on macos)
+            # cmd+k: tmux session picker = prefix (C-Space, NUL) + C-, (csi-u encoded)
+            ''super+k=text:\x00\x1b[44;5u''
+            # cmd+j: jjui popup = prefix (C-Space, NUL) + C-j (LF)
+            ''super+j=text:\x00\x0a''
           ];
           background-blur = true;
           background-opacity = cfg.windowBackgroundOpacity;
