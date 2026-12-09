@@ -17,9 +17,9 @@
     "type": "github",
     "owner": "sadjow",
     "repo": "claude-code-nix",
-    "rev": "c697e42c4bd50f7cb211cfb607a538dade1f050b",
-    "narHash": "sha256-Z7WhwRNzdtcXTm/76EsmI0Z1KOSSeWuZtCemPtv5nuw=",
-    "lastModified": 1796260526
+    "rev": "1d5632bc351b8adf13b8f04ca828da77ca5a9011",
+    "narHash": "sha256-FY2vTkyG1L+PPAJKcDoBJHtKRPUSk6D642BSVqLA2X0=",
+    "lastModified": 1796414499
   },
   "darwin": {
     "type": "github",
@@ -167,8 +167,8 @@
     "type": "github",
     "owner": "0xc000022070",
     "repo": "zen-browser-flake",
-    "rev": "837e3a1bc8229981aa912bfaf1b90c797687150d",
-    "narHash": "sha256-bj2yR4dSCiiGGlzFOlJTc7O9/B8hqq6yQOeE3soRXfg=",
-    "lastModified": 1796106588
+    "rev": "926655db1ba68b1e9d77350366cdd3897490adba",
+    "narHash": "sha256-K18ECqw3HX54pr7HeQwskSSW1YwMdxB8uryx4ZdbhTI=",
+    "lastModified": 1796849513
   }
 }
