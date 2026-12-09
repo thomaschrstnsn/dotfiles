@@ -41,7 +41,7 @@ in
       windowBackgroundOpacity = 0.7;
       lightAndDarkMode.enable = false;
       # package = inputs.ghostty.packages.${system}.default;
-      shaders = [ "cursor_blaze_tapered" ];
+      shaders = [ "lantern_cursor" ];
     };
     git = {
       enable = true;
