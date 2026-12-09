@@ -96,6 +96,16 @@ let
     	tmux set -p -t "$pane" @mpx_sidebar 1
     fi
   '';
+  # sesh picker with the current session moved to the bottom, so the previous one is preselected
+  seshPicker = pkgs.writeShellScript "sesh-picker" ''
+    current="$(tmux display-message -p '#S')"
+    choice="$(sesh list -i | awk -v cur=" $current" '
+    	substr($0, length($0) - length(cur) + 1) == cur { last = last $0 "\n"; next }
+    	{ print }
+    	END { printf "%s", last }
+    ' | ${pkgs.gum}/bin/gum filter --limit 1 --no-sort --placeholder 'Pick a sesh' --height 50 --prompt='⚡')"
+    [[ -n "$choice" ]] && exec sesh connect "$choice"
+  '';
   # prompt for /journal-claude args, run it headless and page the result (q closes the popup)
   journalClaude = pkgs.writeShellScript "journal-claude-popup" ''
     set -e
@@ -233,9 +243,7 @@ in
     xdg.configFile."tmux/${remoteConfigFile}".text = ''
       # set-option -g status-position bottom
       # c-, seems broken through one tmux session to another
-      bind-key "C-k" display-popup -E -w 40% "sesh connect \"$(
-        sesh list -i | gum filter --limit 1 --no-sort --placeholder 'Pick a sesh' --height 50 --prompt='⚡'
-        )\""
+      bind-key "C-k" display-popup -E -w 40% "${seshPicker}"
     '';
 
     programs.tmux = {
@@ -412,9 +420,7 @@ in
         bind a switch-client -T party
         bind -T party j display-popup -E -w 80% -h 80% -T " journal-claude " "${journalClaude}"
 
-        bind-key "C-," display-popup -E -w 40% "sesh connect \"$(
-          sesh list -i | gum filter --limit 1 --no-sort --placeholder 'Pick a sesh' --height 50 --prompt='⚡'
-          )\""
+        bind-key "C-," display-popup -E -w 40% "${seshPicker}"
       '';
       plugins = with pkgs.tmuxPlugins; [
         togglePopup
