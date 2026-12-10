@@ -83,6 +83,12 @@ in
             # cmd+h / cmd+l: previous / next tmux window = prefix + H / L
             ''super+h=text:\x00H''
             ''super+l=text:\x00L''
+            # cmd+n: zk zoom = prefix + C-n (SO)
+            ''super+n=text:\x00\x0e''
+            # cmd+shift+n: zk toggle = prefix + n
+            ''super+shift+n=text:\x00n''
+            # cmd+a: agent sidebar toggle = prefix + a a
+            ''super+a=text:\x00aa''
           ];
           background-blur = true;
           background-opacity = cfg.windowBackgroundOpacity;
