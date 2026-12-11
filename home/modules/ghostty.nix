@@ -89,6 +89,8 @@ in
             ''super+shift+n=text:\x00n''
             # cmd+a: agent sidebar toggle = prefix + a a
             ''super+a=text:\x00aa''
+            # cmd+p: process info (btm) popup = prefix + C-p (DLE)
+            ''super+p=text:\x00\x10''
           ];
           background-blur = true;
           background-opacity = cfg.windowBackgroundOpacity;
