@@ -133,7 +133,7 @@ return {
 					-- rebuild (.add is checked in to VCS, build the binary again)
 					vim.cmd("mkspell! " .. spell_file)
 
-					vim.keymap.set("i", "<C-l>", function()
+					vim.keymap.set("i", "<C-n>", function()
 						require("zk.commands").get("ZkInsertLink")({})
 					end, { buffer = true, desc = "Insert zk link" })
 
