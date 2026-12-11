@@ -158,6 +158,13 @@ in
               "recent()" = ''committer_date(after:"3 months ago")'';
               "default(n)" = "present(@) | ancestors(immutable_heads().., n) | present(trunk())";
               "overview()" = ''@ | trunk() | trunk()..(bookmarks() & mutable())'';
+              # every branch tip worth showing: unfinished work + bookmarks not yet merged into trunk
+              "tips()" = "heads(mutable()) | ((bookmarks() | remote_bookmarks()) ~ ::trunk())";
+              # tips of branches containing my work (or @), so teammates' untouched branches are hidden
+              "my_tips()" = "tips() & descendants((mine() | @) ~ ::trunk())";
+              # all recent tips, but never fewer than the n newest (works in stale repos)
+              "relevant_tips(n)" = "latest(my_tips(), n) | (my_tips() & recent())";
+              "relevant(n)" = "present(@) | ancestors(present(trunk()), 3) | (ancestors(relevant_tips(n), 32) ~ ::trunk()) | parents(roots(relevant_tips(n) ~ ::trunk()))";
               # for tug: https://github.com/jj-vcs/jj/discussions/5568#discussioncomment-13034102
               "closest_bookmark(to)" = "heads(::to & bookmarks())";
               "closest_pushable(to)" = ''heads(::to & mutable() & ~description(exact:"") & (~empty() | merges()))'';
@@ -274,7 +281,7 @@ in
           "jjui/config.toml" = {
             source = (pkgs.formats.toml { }).generate "jjui-config.toml" {
               revisions = {
-                revset = "default(16) & recent()";
+                revset = "relevant(10)";
               };
               ui.theme = "my-theme";
               preview = {
