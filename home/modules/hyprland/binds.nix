@@ -138,6 +138,10 @@ in
             { _args = [ "SUPER + A" (mkLuaInline ''hl.dsp.exec_cmd("${./hypr/send_unless_term.sh} CTRL A")'') ]; }
             { _args = [ "SUPER + Z" (mkLuaInline ''hl.dsp.exec_cmd("${./hypr/send_unless_term.sh} CTRL Z")'') ]; }
             { _args = [ "SUPER + SHIFT + C" (mkLuaInline ''hl.dsp.exec_cmd("${clipboardCmd}")'') ]; }
+
+            # zen: next/prev tab (passed through to other apps)
+            { _args = [ "CTRL + J" (mkLuaInline ''hl.dsp.exec_cmd("${./hypr/send_if_class.sh} ^zen CTRL Page_Down CTRL J")'') { repeating = true; } ]; }
+            { _args = [ "CTRL + K" (mkLuaInline ''hl.dsp.exec_cmd("${./hypr/send_if_class.sh} ^zen CTRL Page_Up CTRL K")'') { repeating = true; } ]; }
             # "ALT, comma, exec, <reserved for giphy picker>"
             { _args = [ "ALT + period" (mkLuaInline ''hl.dsp.exec_cmd("bemoji -t")'') ]; }
 

@@ -117,6 +117,9 @@ in
     launchd.user.agents.skhd.serviceConfig = {
       StandardErrorPath = "/tmp/skhd.log";
       StandardOutPath = "/tmp/skhd.log";
+      # skhd's hotloader misses the /etc/skhdrc symlink swap on activation;
+      # a changing plist makes nix-darwin reload the agent instead.
+      EnvironmentVariables.SKHD_CONFIG_HASH = builtins.hashString "sha256" config.services.skhd.skhdConfig;
     };
 
     services.skhd = {
@@ -126,6 +129,15 @@ in
         ''
           lctrl - up   : skhd -k "pageup"
           lctrl - down : skhd -k "pagedown"
+
+          # zen: next/prev tab (other apps keep ctrl-j/k)
+          # process lists must span lines: a command runs to end of line
+          ctrl - j [
+            "zen" : skhd -k "ctrl - pagedown"
+          ]
+          ctrl - k [
+            "zen" : skhd -k "ctrl - pageup"
+          ]
 
           f13 : osascript ${scripts}/toggle-mute-mic.applescript
 
