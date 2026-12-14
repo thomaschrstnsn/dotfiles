@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 
 with lib;
 
@@ -22,7 +22,9 @@ let
     (superShift "key_reload_skip_cache" "r")
     (super "zen-compact-mode-toggle" "s")
     (superShift "zen-compact-mode-show-sidebar" "s")
-
+  ]
+  # ctrl-based defaults on linux; on macOS these are the expected cmd-q/cmd-g/...
+  ++ optionals pkgs.stdenv.hostPlatform.isLinux [
     (unbind "key_quitApplication")
     (unbind "key_gotoHistory")
     (unbind "key_findAgain")

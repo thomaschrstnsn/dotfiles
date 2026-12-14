@@ -167,8 +167,8 @@
     "type": "github",
     "owner": "0xc000022070",
     "repo": "zen-browser-flake",
-    "rev": "926655db1ba68b1e9d77350366cdd3897490adba",
-    "narHash": "sha256-K18ECqw3HX54pr7HeQwskSSW1YwMdxB8uryx4ZdbhTI=",
-    "lastModified": 1796849513
+    "rev": "ccce4d72ded1ed2fd1d471dc1f80eab6a89ee059",
+    "narHash": "sha256-owhEoFWrLI15Dt1xsWtZ+iDBd4CzAY5841ZTpQO76M8=",
+    "lastModified": 1797212259
   }
 }

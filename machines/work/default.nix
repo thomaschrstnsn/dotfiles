@@ -113,6 +113,10 @@ in
       enable = true;
       package = inputs.tuicr.packages.${system}.default;
     };
+    zen = {
+      enable = true;
+      profilePath = "ihhi1o44.Default (release)";
+    };
   }];
 
   darwin = {
@@ -139,7 +143,6 @@ in
         "shottr"
         "webcatalog"
         "whatcable"
-        "zen"
       ];
       extraTaps = [
         "darrylmorley/whatcable"
