@@ -5,29 +5,14 @@ with lib;
 let
   cfg = config.tc.aerospace;
 
-  appIdsToDesktops = {
-    # this rule works against mini-Arc popping up where ever you are working
-    # "company.thebrowser.Browser" = "B";
-
-    "com.microsoft.Outlook" = "C";
-    "com.microsoft.teams2" = "C";
-
-    "com.spotify.client" = "M";
-
-    "com.webcatalog.juli.icloud-calendar" = "P";
-    "com.apple.iCal" = "P";
-
-    "com.todoist.mac.Todoist" = "P";
-
-    # "com.mitchellh.ghostty" = "T";
-  };
+  shared = import ./wm-workspaces.nix { inherit lib; };
 
   workspaceBinds = ws: {
-    "alt-${ws}" = "workspace ${toUpper ws}";
-    "alt-shift-${ws}" = "move-node-to-workspace --focus-follows-window ${toUpper ws}";
+    "alt-${toLower ws}" = "workspace ${ws}";
+    "alt-shift-${toLower ws}" = "move-node-to-workspace --focus-follows-window ${ws}";
   };
 
-  workspaces = stringToCharacters "bcegimnopqrtuvwxyz"; # minus hjkl and asdf
+  workspaces = shared.letters;
 
   workspaceBindingsComplete = foldl' (acc: v: acc // v) { } (map workspaceBinds workspaces);
 
@@ -42,7 +27,7 @@ let
       "if".app-id = appId;
       run = [ "move-node-to-workspace ${desktop}" ];
     })
-    appIdsToDesktops;
+    shared.appWorkspaces;
 
   toSkhdConfig = attrs: concatLines (mapAttrsToList (key: cmd: "${key}: aerospace ${cmd}") attrs);
 in

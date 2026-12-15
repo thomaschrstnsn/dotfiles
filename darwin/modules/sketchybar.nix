@@ -17,8 +17,12 @@ let
   # the (always shown) menu bar, which macOS already keeps windows out of.
   menuBarHeight = 30;
 
-  # Gap between the bar and tiled windows, same as aerospace's other gaps.
+  # Gap between the bar and tiled windows, same as the window manager's other
+  # gaps.
   gap = 2;
+
+  # plugins/workspace.sh shows the workspace this event carries
+  workspaceTrigger = [ sketchybar "--trigger" "wm_workspace_change" ];
 in
 {
   options.tc.sketchybar = with types; {
@@ -26,12 +30,12 @@ in
     position = mkOption {
       type = enum [ "top" "bottom" ];
       default = "bottom";
-      description = "screen edge the bar sits on; aerospace's gap on that edge follows it";
+      description = "screen edge the bar sits on; the window manager's gap on that edge follows it";
     };
     height = mkOption {
       type = int;
       default = 30;
-      description = "bar height in pixels; aerospace's gap on the bar's edge follows it";
+      description = "bar height in pixels; the window manager's gap on the bar's edge follows it";
     };
     headset = mkOption {
       type = nullOr str;
@@ -52,7 +56,8 @@ in
       enable = true;
       # blueutil: Bluetooth power toggle, and (dis)connecting the headset.
       extraPackages = [ pkgs.blueutil ]
-        ++ optionals config.tc.aerospace.enable [ config.services.aerospace.package ];
+        ++ optionals config.tc.aerospace.enable [ config.services.aerospace.package ]
+        ++ optionals config.tc.omniwm.enable [ pkgs.myPkgs.omniwm ];
       config = ''
         #!/bin/bash
         export CONFIG_DIR=${configDir}
@@ -65,8 +70,9 @@ in
       '';
     };
 
-    # The bar covers the macOS menu bar at the top (tc.aerospace.hideMenuBar
-    # off, so hovering never summons it); this shows the menu bar again.
+    # The bar covers the macOS menu bar at the top (hideMenuBar off in
+    # tc.aerospace/tc.omniwm, so hovering never summons it); this shows the
+    # menu bar again.
     services.skhd.skhdConfig = mkIf config.tc.skhd.enable ''
       hyper - m : ${sketchybar} --bar hidden=toggle
     '';
@@ -87,8 +93,16 @@ in
       exec-on-workspace-change = [
         "/bin/bash"
         "-c"
-        "${sketchybar} --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE"
+        "${escapeShellArgs workspaceTrigger} FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE"
       ];
+    };
+
+    tc.omniwm = mkIf config.tc.omniwm.enable {
+      # OmniWM's top gap counts from the top of the display, menu bar
+      # included, so this keeps windows clear of a bar taller than it.
+      gaps.top = mkIf (cfg.position == "top") (max cfg.height menuBarHeight + gap);
+      gaps.bottom = mkIf (cfg.position == "bottom") (cfg.height + 4);
+      workspaceChangeCommand = workspaceTrigger;
     };
   };
 }

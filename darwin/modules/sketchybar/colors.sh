@@ -31,4 +31,4 @@ export RED=0xffeb6f92     # love
 export APP_NAME=0xffebbcba  # rose: active app name, centre of the bar
 export CLOCK=0xfff6c177     # gold: date + clock
 export SEP=0xff6e6a86       # muted: separator dots between right-side items
-export WORKSPACE=0xffc4a7e7 # iris: aerospace workspace, far left
+export WORKSPACE=0xffc4a7e7 # iris: workspace, far left

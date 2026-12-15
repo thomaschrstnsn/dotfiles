@@ -5,7 +5,7 @@
 #
 # Started by darwin/modules/sketchybar.nix, which exports:
 #   CONFIG_DIR        this directory (in the nix store)
-#   BAR_HEIGHT        bar height; aerospace's gap on the bar's edge follows it
+#   BAR_HEIGHT        bar height; the window manager's gap on the bar's edge follows it
 #   BAR_POSITION      "top" or "bottom"
 #   HEADSET           Bluetooth address of the headset to (dis)connect, or ""
 #   PHONE_SSID        Wi-Fi name of the phone's hotspot to join, or ""
@@ -20,9 +20,9 @@ FONT="JetBrainsMono Nerd Font"
 
 ##### Bar #####
 # At the top the bar covers the macOS menu bar, which stays shown
-# (tc.aerospace.hideMenuBar off): an auto-hiding one would slide down whenever
+# (hideMenuBar off in tc.aerospace/tc.omniwm): an auto-hiding one would slide down whenever
 # the mouse is over the bar. hyper-m (skhd) hides the bar to reach it.
-# At the bottom the menu bar auto-hides instead. aerospace's gap keeps tiled
+# At the bottom the menu bar auto-hides instead. The window manager's gap keeps tiled
 # windows clear of the bar; topmost=on keeps it above floating windows and
 # the menu bar.
 sketchybar --bar position="$BAR_POSITION" height="$BAR_HEIGHT" margin=0 y_offset=0 \
@@ -72,17 +72,17 @@ sep() {
 # right, since the font's glyphs already leave a gap after them.
 tight=(padding_left=0 padding_right=0 icon.padding_left=5 label.padding_right=2)
 
-##### Left: current aerospace workspace #####
+##### Left: current workspace (aerospace or OmniWM) #####
 # 󰍹 = nf-md-monitor
 # Paddings trimmed so it sits 10px from the screen edge (6 bar + 4 icon,
 # default 20).
-sketchybar --add event aerospace_workspace_change \
+sketchybar --add event wm_workspace_change \
 	--add item workspace left \
 	--set workspace icon=󰍹 icon.color=$WORKSPACE \
 	label.color=$WORKSPACE label.font="$FONT:Bold:15.0" \
 	padding_left=0 icon.padding_left=4 padding_right=0 label.padding_right=2 \
-	script="$PLUGIN_DIR/aerospace.sh" \
-	--subscribe workspace aerospace_workspace_change system_woke
+	script="$PLUGIN_DIR/workspace.sh" \
+	--subscribe workspace wm_workspace_change system_woke
 sep workspace left
 
 ##### Left: keep-awake toggle (caffeinate) #####

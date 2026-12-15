@@ -121,11 +121,20 @@ in
 
   darwin = {
     nix.daemon.enable = false; # determinate nix provides its own
-    aerospace = {
+    aerospace.enable = false; # trying OmniWM instead
+    omniwm = {
       enable = true;
       hideMenuBar = false; # sketchybar covers it (top position), hyper-m shows it
+      # a lone window on the ultrawide, centred instead of filling 32:9;
+      # uuid: `omniwmctl query displays` while docked
+      # displayOverrides = [{
+      #   name = "<ultrawide name>";
+      #   uuid = "<display uuid>";
+      #   singleWindowFit = "2560x1440";
+      #   splitRatio = 1.5;
+      # }];
     };
-    jankyborders.enable = true;
+    jankyborders.enable = false; # OmniWM draws the focused window's border
     sketchybar = {
       enable = true;
       position = "top";
@@ -150,18 +159,19 @@ in
     };
     skhd = {
       enable = true;
-      browser = "Zen";
-      terminal = "ghostty";
+      # bundle ids: OmniWM matches windows by them
+      browser = { name = "Zen"; bundleId = "app.zen-browser.zen"; };
+      terminal = { name = "ghostty"; bundleId = "com.mitchellh.ghostty"; };
       extraAppShortcuts = {
-        "hyper - c" = "Rusty Teams";
-        "hyper - g" = "Claude";
-        "hyper - i" = "Microsoft Outlook";
-        "hyper - z" = "Microsoft Teams";
-        "hyper - p" = "todoist";
-        "hyper - v" = "Azure VPN Client";
+        "hyper - c" = { name = "Rusty Teams"; bundleId = "org.rusty-teams.teams"; };
+        "hyper - g" = { name = "Claude"; bundleId = "com.anthropic.claudefordesktop"; };
+        "hyper - i" = { name = "Microsoft Outlook"; bundleId = "com.microsoft.Outlook"; };
+        "hyper - z" = { name = "Microsoft Teams"; bundleId = "com.microsoft.teams2"; };
+        "hyper - p" = { name = "todoist"; bundleId = "com.todoist.mac.Todoist"; };
+        "hyper - v" = { name = "Azure VPN Client"; bundleId = "com.microsoft.AzureVpnMac"; };
       };
       extraAppShortcutsOnlySwitch = {
-        "hyper - r" = "JetBrains Rider";
+        "hyper - r" = { name = "JetBrains Rider"; bundleId = "com.jetbrains.rider"; };
       };
       extraShortcuts = { };
       prefixShortcuts = {

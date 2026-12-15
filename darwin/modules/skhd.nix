@@ -4,8 +4,55 @@ with lib;
 let
   cfg = config.tc.skhd;
 
-  switchToApp = onlySwitchIfOpen: app: ''${pkgs.myPkgs.aeroTrafficControl}/bin/aero-traffic-control ${if onlySwitchIfOpen then "--no-open" else ""} "${app}"'';
+  omniwm = config.tc.omniwm.enable;
+
+  # An app is a name, or { name; bundleId; }. tc.omniwm needs the bundle id.
+  appType = with types;
+    let
+      app = submodule {
+        options = {
+          name = mkOption { type = str; description = "app name, as `open -a` takes it"; };
+          bundleId = mkOption {
+            type = nullOr str;
+            default = null;
+            example = "app.zen-browser.zen";
+            description = "bundle id; needed with tc.omniwm, which matches windows by it";
+          };
+        };
+      };
+    in
+    coercedTo str (name: { inherit name; }) app;
+
+  # aero-traffic-control drives aerospace; under OmniWM only the prefix
+  # shortcuts stay in skhd, and they just open the app.
+  switchToApp = onlySwitchIfOpen: app:
+    if omniwm
+    then ''open -a "${app.name}"''
+    else ''${pkgs.myPkgs.aeroTrafficControl}/bin/aero-traffic-control ${if onlySwitchIfOpen then "--no-open" else ""} "${app.name}"'';
   mkAppShortcut = onlySwitchIfOpen: shortcut: app: "${shortcut} : ${switchToApp onlySwitchIfOpen app}";
+
+  # app shortcuts: skhd chord -> app, and whether to only switch
+  appShortcuts =
+    [
+      { chord = "hyper - b"; app = cfg.browser; onlySwitch = false; }
+      { chord = "hyper - t"; app = cfg.terminal; onlySwitch = false; }
+      { chord = "hyper - x"; app = { name = "Finder"; bundleId = "com.apple.finder"; }; onlySwitch = false; }
+    ]
+    ++ mapAttrsToList (chord: app: { inherit chord app; onlySwitch = false; }) cfg.extraAppShortcuts
+    ++ mapAttrsToList (chord: app: { inherit chord app; onlySwitch = true; }) cfg.extraAppShortcutsOnlySwitch;
+
+  # "hyper - b" -> "Hyper+B" (OmniWM's Hyper is the same four modifiers)
+  toOmniwmChord = chord:
+    let
+      parts = splitString " - " chord;
+      modifierNames = { hyper = "Hyper"; alt = "Option"; shift = "Shift"; cmd = "Command"; ctrl = "Control"; };
+      modifiers = map (m: modifierNames.${m} or (throw "tc.skhd: no OmniWM name for modifier '${m}' in '${chord}'"))
+        (splitString " + " (head parts));
+      key = last parts;
+    in
+    if length parts != 2 || stringLength key != 1
+    then throw "tc.skhd: can't turn '${chord}' into an OmniWM chord"
+    else concatStringsSep "+" (modifiers ++ [ (toUpper key) ]);
   mkShortcut = shortcut: cmd: "${shortcut} : ${cmd}";
 
   mkPrefixShortcut = (prefix: shortcut: command: "${prefix} < ${shortcut} : ${command}");
@@ -37,12 +84,12 @@ in
     enable = mkEnableOption "simple hotkey deamon";
     browser = mkOption {
       description = "Which app to use as browser shortcut";
-      type = str;
+      type = appType;
       default = "Safari";
     };
     terminal = mkOption {
       description = "Which app to use as terminal shortcut";
-      type = str;
+      type = appType;
       default = "iTerm";
     };
     code = mkOption {
@@ -52,7 +99,7 @@ in
     };
     extraAppShortcuts = mkOption {
       description = "Extra shortcuts to open apps";
-      type = attrsOf str;
+      type = attrsOf appType;
       default = { };
       example = {
         "hyper - z" = "zoom.us";
@@ -60,7 +107,7 @@ in
     };
     extraAppShortcutsOnlySwitch = mkOption {
       description = "Extra shortcuts to only switch to apps (not open them of they are not running)";
-      type = attrsOf str;
+      type = attrsOf appType;
       default = { };
       example = {
         "hyper - z" = "zoom.us";
@@ -82,7 +129,7 @@ in
     };
     prefixShortcuts.appShortcuts = mkOption {
       description = "shortcuts after prefix leading combination";
-      type = attrsOf str;
+      type = attrsOf appType;
       default = { };
       example = {
         d = "Microsoft Remote Desktop";
@@ -109,6 +156,22 @@ in
   };
 
   config = mkIf cfg.enable {
+    assertions = optionals omniwm (map
+      (s: {
+        assertion = s.app.bundleId != null;
+        message = "tc.skhd: '${s.chord}' (${s.app.name}) needs a bundleId under tc.omniwm";
+      })
+      appShortcuts);
+
+    tc.omniwm.appShortcuts = mkIf omniwm (map
+      (s: {
+        chord = toOmniwmChord s.chord;
+        inherit (s.app) name;
+        bundleId = if s.app.bundleId != null then s.app.bundleId else "";
+        inherit (s) onlySwitch;
+      })
+      appShortcuts);
+
     environment.systemPackages = with pkgs; [
       jq
       skhd
@@ -140,18 +203,12 @@ in
           ]
 
           f13 : osascript ${scripts}/toggle-mute-mic.applescript
-
-          # app shortcuts
-          hyper - b : ${(switchToApp false) cfg.browser}
-          hyper - t : ${(switchToApp false) cfg.terminal}
-          hyper - x : ${(switchToApp false) "Finder"}
         ''
         + concatStringsSep "\n" (attrValues (mapAttrs mkShortcut cfg.extraShortcuts))
         + "\n"
-        + concatStringsSep "\n" (attrValues (mapAttrs (mkAppShortcut false) cfg.extraAppShortcuts))
-        + "\n"
-        + concatStringsSep "\n" (attrValues (mapAttrs (mkAppShortcut true) cfg.extraAppShortcutsOnlySwitch))
-        + "\n"
+        # app shortcuts (under OmniWM they live in its init.luau)
+        + optionalString (!omniwm)
+          (concatMapStrings (s: mkAppShortcut s.onlySwitch s.chord s.app + "\n") appShortcuts)
         + toCfgPrefixConfig cfg.prefixShortcuts
       ;
     };
