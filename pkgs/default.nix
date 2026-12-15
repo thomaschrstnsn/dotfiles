@@ -11,6 +11,6 @@ with pkgs;
     sarasaTermSC = callPackage ./sarasa.nix { variant = "TermSC"; };
     tack = callPackage ./tack.nix { };
     tmuxPaneBorderType = callPackage ./tmux-pane-border-type.nix { };
-    vtmux = callPackage ./vtmux.nix { };
+    vtmux = inputs.vtmux.packages.${system}.vtmux-as-tmux;
   };
 }

@@ -163,6 +163,14 @@
     "narHash": "sha256-jQ6Ce7MrNb+I0LYq+gI2mClO/cUbBYHyGERs30gAa9M=",
     "lastModified": 1796113644
   },
+  "vtmux": {
+    "type": "github",
+    "owner": "martintrojer",
+    "repo": "vtmux",
+    "rev": "5c3416a0401c2cdcf9b9164888ad42430f5a81f7",
+    "narHash": "sha256-AQCmINadz9a9ulUYopefp6i4n6Z8XbI39CLbF2dPe54=",
+    "lastModified": 1796998869
+  },
   "zen-browser": {
     "type": "github",
     "owner": "0xc000022070",

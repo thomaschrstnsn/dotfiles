@@ -95,3 +95,6 @@ url = "github:thomaschrstnsn/screentime"
 
 [inputs.hyprfocus]
 url = "github:thomaschrstnsn/hyprfocus"
+
+[inputs.vtmux]
+url = "github:martintrojer/vtmux?ref=v3.8a"
