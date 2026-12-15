@@ -26,8 +26,34 @@ let
     let h = toUpper (builtins.hashString "sha256" seed);
     in "${substring 0 8 h}-${substring 8 4 h}-4${substring 13 3 h}-8${substring 17 3 h}-${substring 20 12 h}";
 
-  # 0xffe1e3e4, the old jankyborders active colour
-  borderColor = { red = 0.8824; green = 0.8902; blue = 0.8941; alpha = 1.0; };
+  rgb = red: green: blue: { inherit red green blue; alpha = 1.0; };
+
+  # Focused-window border looks (tc.omniwm.borderStyle), merged into
+  # settings.borders.
+  borderStyles = {
+    # solid light grey, the old jankyborders active colour 0xffe1e3e4
+    plain = {
+      color = rgb 0.8824 0.8902 0.8941;
+    };
+    # blue-to-green gradient with a soft green glow (picked in OmniWM's
+    # Settings window). The gradient replaces the solid colour, which only
+    # shows if the gradient is turned off.
+    glow = {
+      color = rgb 0.948 0.551 0.891;
+      gradient = {
+        enabled = true;
+        direction = "topLeftToBottomRight";
+        start = rgb 0.0 0.4 1.0;
+        "end" = rgb 0.0 1.0 0.7;
+      };
+      glow = {
+        enabled = true;
+        radius = 9.0;
+        opacity = 0.3;
+        color = rgb 0.0 0.907 0.396;
+      };
+    };
+  };
 
   settings = {
     general = {
@@ -49,10 +75,14 @@ let
         inherit (cfg.gaps) top bottom;
       };
     };
-    borders = {
+    borders = borderStyles.${cfg.borderStyle} // {
       enabled = true;
       width = 4.0;
-      color = borderColor;
+      inactiveWindowDimming = {
+        enabled = cfg.dimInactive.enable;
+        inherit (cfg.dimInactive) strength;
+        direction = "dark";
+      };
     };
     workspaceBar.enabled = cfg.workspaceBar;
     statusBar = {
@@ -255,6 +285,21 @@ in
       type = bool;
       default = false;
       description = "Show OmniWM's own workspace bar";
+    };
+
+    borderStyle = mkOption {
+      type = enum [ "plain" "glow" ];
+      default = "plain";
+      description = "look of the focused window's border: plain light grey, or a gradient with a glow";
+    };
+
+    dimInactive = {
+      enable = mkEnableOption "dimming every window but the focused one";
+      strength = mkOption {
+        type = float;
+        default = 0.1;
+        description = "how far inactive windows move toward black, 0 to 1";
+      };
     };
 
     displayOverrides = mkOption {

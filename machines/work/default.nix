@@ -126,6 +126,8 @@ in
     omniwm = {
       enable = true;
       hideMenuBar = false; # sketchybar covers it (top position), hyper-m shows it
+      borderStyle = "glow";
+      dimInactive.enable = true;
       # a lone window on the ultrawide, centred instead of filling 32:9;
       # uuid: `omniwmctl query displays` while docked
       # displayOverrides = [{
