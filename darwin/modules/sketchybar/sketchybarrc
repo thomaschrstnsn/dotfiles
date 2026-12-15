@@ -83,7 +83,17 @@ sketchybar --add event wm_workspace_change \
 	padding_left=0 icon.padding_left=4 padding_right=0 label.padding_right=2 \
 	script="$PLUGIN_DIR/workspace.sh" \
 	--subscribe workspace wm_workspace_change system_woke
-sep workspace left
+
+# The workspace's layout under OmniWM (niri/dwindle), right after the letter.
+# Hidden under aerospace, which sends no layout (its dot then follows the
+# workspace letter).
+sketchybar --add item wm_layout left \
+	--set wm_layout icon.drawing=off drawing=off \
+	label.color=$SUBTEXT label.font="$FONT:SemiBold:12.0" \
+	padding_left=0 padding_right=0 label.padding_left=4 label.padding_right=2 \
+	script="$PLUGIN_DIR/wm_layout.sh" \
+	--subscribe wm_layout wm_workspace_change system_woke
+sep wm_layout left
 
 ##### Left: keep-awake toggle (caffeinate) #####
 # Click to switch; the minute poll catches it being stopped some other way.

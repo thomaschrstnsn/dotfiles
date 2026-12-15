@@ -118,9 +118,125 @@ let
         defaultSplitRatio = d.splitRatio;
       })
       cfg.displayOverrides;
+    monitorNiriOverrides = map
+      (d: {
+        id = uuid "omniwm-niri-${d.uuid}";
+        monitorName = d.name;
+        monitorDisplayUUID = d.uuid;
+        centerFocusedColumn = "always";
+        # off: it also centres the whole strip whenever every column fits,
+        # which split the unused share between both sides; the master script
+        # places the view itself
+        alwaysCenterSingleColumn = false;
+        defaultContainerPrimarySpan = d.niriColumnSpan;
+        singleWindowFit = "container_primary_span";
+      })
+      niriDisplays;
   };
 
+  niriDisplays = filter (d: d.niri) cfg.displayOverrides;
+
   lua = generators.toLua { };
+
+  # Layout follows the display: the current workspace becomes Niri on a
+  # tc.omniwm.displayOverrides display with niri = true, Dwindle elsewhere.
+  # OmniWM only sets the layout of the workspace you're on, so this runs
+  # whenever that can change.
+  niriSync = optionalString (niriDisplays != [ ]) ''
+
+    ---- layout follows the display: Niri on ${concatMapStringsSep ", " (d: d.name) niriDisplays}
+    -- display uuid -> master column width (percent)
+    local niriSpans = ${lua (listToAttrs (map (d: nameValuePair d.uuid (d.niriColumnSpan * 100)) niriDisplays))}
+    -- the current workspace's row, and its display's master width if that
+    -- display uses Niri
+    local function currentWorkspace(e)
+        local spans = {}
+        for _, m in e.monitors or {} do
+            if m.uuid and niriSpans[m.uuid] then
+                spans[m.id] = niriSpans[m.uuid]
+            end
+        end
+        for _, w in e.workspaces or {} do
+            if w.current then
+                return w, w.monitor and spans[w.monitor]
+            end
+        end
+        return nil, nil
+    end
+    local lastMaster = {} -- workspace -> focused column/column count last sized
+    local function syncLayout(e)
+        local w, span = currentWorkspace(e)
+        if not (w and w.monitor and w.layout) then return end
+        local want = if span and not wm.store.get("dwindle." .. w.name) then "niri" else "dwindle"
+        if w.layout ~= want then
+            lastMaster[w.name] = nil -- widths reset with the layout
+            wm.dispatch(wm.cmd.setWorkspaceLayout(want))
+        end
+    end
+
+    -- master follows focus: on a Niri display the focused column gets the
+    -- master width and every other column splits the rest evenly between the
+    -- two sides (25/50/25), with the focused column centred (the last column
+    -- is aligned right instead, so no space is left on the right).
+    applyMaster = function(e, force)
+        local w, span = currentWorkspace(e)
+        if not (w and span and w.layout == "niri") then return end
+        local focused = w.focusedWindow or e.windowId or e.id
+        local first, order, focusedColumn = {}, {}, nil
+        for _, row in e.workspaceWindows or {} do
+            if row.column then
+                if not first[row.column] then
+                    first[row.column] = row.id
+                    table.insert(order, row.column)
+                end
+                if row.id == focused then
+                    focusedColumn = row.column
+                end
+            end
+        end
+        if not focusedColumn or #order > 64 then return end
+        local signature = focusedColumn .. "/" .. #order
+        if not force and lastMaster[w.name] == signature then return end
+        lastMaster[w.name] = signature
+        local side = string.format("%.3f%%", (100 - span) / 2)
+        for _, column in order do
+            local width = if column == focusedColumn then string.format("%.3f%%", span) else side
+            wm.dispatch("window", "set-container-primary-span", first[column], width)
+        end
+        -- Place the view: centre the master, except that centring the last
+        -- column would leave its side's share empty on the right, so that one
+        -- is aligned to the right edge. With two windows the unused share is
+        -- then always on the left.
+        if #order >= 2 and focusedColumn == math.max(table.unpack(order)) then
+            wm.dispatch(wm.cmd.alignColumn("right"))
+        else
+            wm.dispatch(wm.cmd.alignColumn("center"))
+        end
+    end
+    -- layout.changed also catches settings.luau reloads (e.g. `just apply`
+    -- resetting it), which put every workspace back to Dwindle
+    onEvent({ "workspace.active", "monitor.focused", "monitor.added", "monitor.removed", "workspace.move_to_monitor", "config.reloaded", "layout.changed" }, syncLayout)
+
+    -- Option+Shift+/ on a Niri display: switch this workspace to Dwindle and
+    -- keep it there (remembered per workspace), or back to Niri
+    toggleNiri = function(ctx)
+        local w, span = currentWorkspace(ctx)
+        if not (w and span) then return false end
+        local key = "dwindle." .. w.name
+        lastMaster[w.name] = nil
+        if w.layout == "niri" then
+            wm.store.set(key, true)
+            wm.dispatch(wm.cmd.setWorkspaceLayout("dwindle"))
+        else
+            wm.store.clear(key)
+            wm.dispatch(wm.cmd.setWorkspaceLayout("niri"))
+        end
+        return true
+    end
+    onEvent({ "window.active", "workspace.active", "window.open", "window.close", "layout.changed" }, function(e)
+        applyMaster(e, false)
+    end)
+  '';
 
   settingsFile = pkgs.writeText "omniwm-settings.luau" ''
     -- Generated by darwin/modules/omniwm.nix; edit that instead. OmniWM saves
@@ -150,125 +266,160 @@ let
   workspaceChangeHook = optionalString (cfg.workspaceChangeCommand != [ ]) ''
     -- tell e.g. sketchybar about the new workspace, by letter
     local workspaceChangeCommand = ${lua cfg.workspaceChangeCommand}
-    wm.on("workspace.active", function(e)
-        local argv = table.clone(workspaceChangeCommand)
-        table.insert(argv, "FOCUSED_WORKSPACE=" .. (letters[e.name] or e.name))
-        wm.launch(argv)
+    -- with the current workspace's letter and layout (niri/dwindle); runs on
+    -- layout.changed too, since the layout can change after the switch
+    onEvent({ "workspace.active", "layout.changed", "config.reloaded" }, function(e)
+        for _, w in e.workspaces or {} do
+            if w.current then
+                local argv = table.clone(workspaceChangeCommand)
+                table.insert(argv, "FOCUSED_WORKSPACE=" .. (letters[w.name] or w.displayName or w.name))
+                table.insert(argv, "WM_LAYOUT=" .. (w.layout or ""))
+                wm.launch(argv)
+                return
+            end
+        end
     end)
   '';
 
   initLua = ''
-    -- Generated by darwin/modules/omniwm.nix; edit that instead.
-    local wm = omniwm
+        -- Generated by darwin/modules/omniwm.nix; edit that instead.
+        local wm = omniwm
 
-    -- workspace number -> letter
-    local letters = ${lua (listToAttrs (map (w: nameValuePair (toString w.number) w.letter) numbered))}
-
-    ---- workspaces: Option+<letter> switches, Option+Shift+<letter> moves the window and follows it
-    local function moveAndFollow(n: number)
-        return function(ctx)
-            wm.dispatch(wm.cmd.moveToWorkspace(n))
-            wm.dispatch(wm.cmd.switchWorkspace(n))
-        end
-    end
-    ${workspaceKeys}
-    wm.keymap.set("Option+Tab", wm.cmd.switchWorkspace("back-and-forth"))
-
-    ---- focus and move with hjkl
-    for key, dir in { H = "left", J = "down", K = "up", L = "right" } do
-        wm.keymap.set("Option+" .. key, wm.cmd.focus(dir))
-        -- swaps the whole tile; Dwindle's plain move joins tiles into tab groups
-        wm.keymap.set("Option+Shift+" .. key, wm.cmd.moveColumn(dir))
-    end
-
-    ---- layout
-    wm.keymap.set("Option+Slash", wm.cmd.toggleSplit())
-    -- accordion: all of the workspace's windows in one Dwindle tab group,
-    -- stacked with only the focused one shown (Option+J/K step through them).
-    -- Pressing it again moves each window but the first out of the group to
-    -- the right, so Dwindle tiles them again. That goes through Dwindle's own
-    -- move, which (unlike replacing the tree) tolerates minimum sizes that
-    -- don't fit, e.g. Outlook's 930pt next to another window on the laptop.
-    wm.keymap.set("Option+Shift+Slash", function(ctx)
-        local tree = ctx.dwindle
-        if not tree then return end
-        local members, leaves = {}, 0
-        for _, node in tree.nodes do
-            if node.kind == "leaf" then
-                leaves += 1
-                for _, id in node.members do
-                    table.insert(members, id)
-                end
+        -- event handlers, registered once per event at the end (OmniWM's
+        -- docs don't say whether an event can have several)
+        local handlers = {}
+        -- set below when a display uses Niri
+        local applyMaster: ((any, boolean) -> ())? = nil
+        local toggleNiri: ((any) -> boolean)? = nil
+        local function onEvent(events, handler)
+            for _, event in events do
+                handlers[event] = handlers[event] or {}
+                table.insert(handlers[event], handler)
             end
         end
-        if #members < 2 then return end
-        if leaves > 1 then
-            wm.dispatch("dwindle", "replace", {
-                workspaceId = tree.workspaceId, revision = tree.revision, preselect = tree.preselect,
-                nodes = { { kind = "leaf", members = members, active = table.find(members, ctx.windowId) or 1 } },
-            })
-            return
-        end
-        for i = 2, #members do
-            wm.dispatch("window", "focus", members[i])
-            wm.dispatch(wm.cmd.move("right"))
-        end
-        if ctx.windowId and table.find(members, ctx.windowId) then
-            wm.dispatch("window", "focus", ctx.windowId)
-        end
-    end, { reads = { "dwindle" }, label = "Accordion" })
 
-    ---- service mode: one key, then back to normal (Escape leaves)
-    local service = wm.keymap.mode("service", { oneShot = true })
-    wm.keymap.set("Option+Shift+Semicolon", service)
-    wm.keymap.set("R", wm.cmd.balanceSizes(), { mode = "service" })
-    wm.keymap.set("F", wm.cmd.toggleFocusedWindowFloating(), { mode = "service" })
-    wm.keymap.set("Delete", function(ctx)
-        for _, w in ctx.workspaceWindows or {} do
-            if w.id ~= ctx.windowId then
-                wm.dispatch("window", "close", w.id)
+        -- workspace number -> letter
+        local letters = ${lua (listToAttrs (map (w: nameValuePair (toString w.number) w.letter) numbered))}
+
+        ---- workspaces: Option+<letter> switches, Option+Shift+<letter> moves the window and follows it
+        local function moveAndFollow(n: number)
+            return function(ctx)
+                wm.dispatch(wm.cmd.moveToWorkspace(n))
+                wm.dispatch(wm.cmd.switchWorkspace(n))
             end
         end
-    end, { mode = "service", reads = { "workspaceWindows" }, label = "Close other windows" })
+        ${workspaceKeys}
+        wm.keymap.set("Option+Tab", wm.cmd.switchWorkspace("back-and-forth"))
 
-    ---- hyper (was skhd + aerospace)
-    local function moveWorkspaceToMonitor(dir)
-        return function(ctx)
-            -- force: every workspace is assigned to the main display
-            wm.dispatch("workspace", "move-to-monitor", ctx.workspace, dir, { force = true })
+        ---- focus and move with hjkl
+        for key, dir in { H = "left", J = "down", K = "up", L = "right" } do
+            wm.keymap.set("Option+" .. key, wm.cmd.focus(dir))
+            -- swaps the whole tile; Dwindle's plain move joins tiles into tab groups
+            wm.keymap.set("Option+Shift+" .. key, wm.cmd.moveColumn(dir))
         end
-    end
-    wm.keymap.set("Hyper+Q", moveWorkspaceToMonitor("left"))
-    wm.keymap.set("Hyper+W", moveWorkspaceToMonitor("right"))
-    wm.keymap.set("Hyper+F", wm.cmd.toggleFullscreen())
-    wm.keymap.set("Hyper+Left Arrow", wm.cmd.resize("horizontal", "shrink"))
-    wm.keymap.set("Hyper+Right Arrow", wm.cmd.resize("horizontal", "grow"))
 
-    ---- app shortcuts (was skhd + aero-traffic-control): focus the app's
-    ---- first window, cycle its windows when it already has focus, open it
-    ---- when it has none (unless onlySwitch)
-    local function appShortcut(chord: string, name: string, bundleId: string, onlySwitch: boolean)
-        wm.keymap.set(chord, function(ctx)
-            local ids = {}
-            for _, w in ctx.windows or {} do
-                if w.bundleId == bundleId then
-                    table.insert(ids, w.id)
+        ---- layout
+        wm.keymap.set("Option+Slash", wm.cmd.toggleSplit())
+        -- accordion: all of the workspace's windows in one Dwindle tab group,
+        -- stacked with only the focused one shown (Option+J/K step through them).
+        -- Pressing it again moves each window but the first out of the group to
+        -- the right, so Dwindle tiles them again. That goes through Dwindle's own
+        -- move, which (unlike replacing the tree) tolerates minimum sizes that
+        -- don't fit, e.g. Outlook's 930pt next to another window on the laptop.
+        local function accordion(ctx)
+            local tree = ctx.dwindle
+            if not tree then return end
+            local members, leaves = {}, 0
+            for _, node in tree.nodes do
+                if node.kind == "leaf" then
+                    leaves += 1
+                    for _, id in node.members do
+                        table.insert(members, id)
+                    end
                 end
             end
-            if #ids == 0 then
-                if not onlySwitch then
-                    wm.openApp(bundleId)
-                end
+            if #members < 2 then return end
+            if leaves > 1 then
+                wm.dispatch("dwindle", "replace", {
+                    workspaceId = tree.workspaceId, revision = tree.revision, preselect = tree.preselect,
+                    nodes = { { kind = "leaf", members = members, active = table.find(members, ctx.windowId) or 1 } },
+                })
                 return
             end
-            local i = table.find(ids, ctx.windowId)
-            wm.dispatch("window", "focus", ids[if i then (i % #ids) + 1 else 1])
-        end, { reads = { "windows" }, label = name })
-    end
-    ${appKeys}
-    ---- app -> workspace
-    ${appRules}
-    ${workspaceChangeHook}
+            for i = 2, #members do
+                wm.dispatch("window", "focus", members[i])
+                wm.dispatch(wm.cmd.move("right"))
+            end
+            if ctx.windowId and table.find(members, ctx.windowId) then
+                wm.dispatch("window", "focus", ctx.windowId)
+            end
+        end
+
+        -- Option+Shift+/: on a Niri display (the ultrawide) switch the
+        -- workspace between Niri and Dwindle; elsewhere the accordion
+        wm.keymap.set("Option+Shift+Slash", function(ctx)
+            if toggleNiri and toggleNiri(ctx) then return end
+            accordion(ctx)
+        end, { reads = { "dwindle", "workspaces", "monitors", "details" }, label = "Accordion / Niri-Dwindle" })
+    ${niriSync}
+        ---- service mode: one key, then back to normal (Escape leaves)
+        local service = wm.keymap.mode("service", { oneShot = true })
+        wm.keymap.set("Option+Shift+Semicolon", service)
+        wm.keymap.set("R", wm.cmd.balanceSizes(), { mode = "service" })
+        wm.keymap.set("F", wm.cmd.toggleFocusedWindowFloating(), { mode = "service" })
+        wm.keymap.set("Delete", function(ctx)
+            for _, w in ctx.workspaceWindows or {} do
+                if w.id ~= ctx.windowId then
+                    wm.dispatch("window", "close", w.id)
+                end
+            end
+        end, { mode = "service", reads = { "workspaceWindows" }, label = "Close other windows" })
+
+        ---- hyper (was skhd + aerospace)
+        local function moveWorkspaceToMonitor(dir)
+            return function(ctx)
+                -- force: every workspace is assigned to the main display
+                wm.dispatch("workspace", "move-to-monitor", ctx.workspace, dir, { force = true })
+            end
+        end
+        wm.keymap.set("Hyper+Q", moveWorkspaceToMonitor("left"))
+        wm.keymap.set("Hyper+W", moveWorkspaceToMonitor("right"))
+        wm.keymap.set("Hyper+F", wm.cmd.toggleFullscreen())
+        wm.keymap.set("Hyper+Left Arrow", wm.cmd.resize("horizontal", "shrink"))
+        wm.keymap.set("Hyper+Right Arrow", wm.cmd.resize("horizontal", "grow"))
+
+        ---- app shortcuts (was skhd + aero-traffic-control): focus the app's
+        ---- first window, cycle its windows when it already has focus, open it
+        ---- when it has none (unless onlySwitch)
+        local function appShortcut(chord: string, name: string, bundleId: string, onlySwitch: boolean)
+            wm.keymap.set(chord, function(ctx)
+                local ids = {}
+                for _, w in ctx.windows or {} do
+                    if w.bundleId == bundleId then
+                        table.insert(ids, w.id)
+                    end
+                end
+                if #ids == 0 then
+                    if not onlySwitch then
+                        wm.openApp(bundleId)
+                    end
+                    return
+                end
+                local i = table.find(ids, ctx.windowId)
+                wm.dispatch("window", "focus", ids[if i then (i % #ids) + 1 else 1])
+            end, { reads = { "windows" }, label = name })
+        end
+        ${appKeys}
+        ---- app -> workspace
+        ${appRules}
+        ${workspaceChangeHook}
+        for event, list in handlers do
+            wm.on(event, function(e)
+                for _, handler in list do
+                    handler(e)
+                end
+            end, { reads = { "workspaces", "monitors", "workspaceWindows", "columns", "details" } })
+        end
   '';
 in
 {
@@ -325,6 +476,21 @@ in
             example = 1.5;
             description = "Dwindle split ratio; above 1.0 makes the first window larger";
           };
+          niri = mkOption {
+            type = bool;
+            default = false;
+            description = ''
+              Use Niri on this display: a workspace switches to Niri when it
+              is shown here and back to Dwindle elsewhere. The focused column
+              is the centred master at niriColumnSpan; the others share the
+              rest (0.5 gives 25/50/25).
+            '';
+          };
+          niriColumnSpan = mkOption {
+            type = float;
+            default = 0.5;
+            description = "width of the focused (master) Niri column and of a lone window, as a share of the display";
+          };
         };
       });
     };
@@ -348,7 +514,7 @@ in
       type = listOf str;
       default = [ ];
       internal = true;
-      description = "argv run on workspace change, with FOCUSED_WORKSPACE=<letter> appended";
+      description = "argv run on workspace or layout change, with FOCUSED_WORKSPACE=<letter> and WM_LAYOUT=<niri/dwindle> appended";
     };
 
     appShortcuts = mkOption {

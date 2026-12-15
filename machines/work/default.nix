@@ -137,6 +137,7 @@ in
           uuid = "663B7EB9-A2F3-41ED-B88E-04D65882A8D3";
           singleWindowFit = "2560x1400";
           splitRatio = 1.5;
+          niri = true; # master follows focus, 25/50/25; Option+Shift+/ switches to Dwindle and back
         }
         # TODO: the second ultrawide (same setup, its own uuid)
       ];
