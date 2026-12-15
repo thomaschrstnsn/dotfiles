@@ -153,10 +153,10 @@ in
       browser = "Zen";
       terminal = "ghostty";
       extraAppShortcuts = {
-        "hyper - c" = "Microsoft Teams";
+        "hyper - c" = "Rusty Teams";
         "hyper - g" = "Claude";
         "hyper - i" = "Microsoft Outlook";
-        "hyper - z" = "Spotify";
+        "hyper - z" = "Microsoft Teams";
         "hyper - p" = "todoist";
         "hyper - v" = "Azure VPN Client";
       };
@@ -190,6 +190,7 @@ in
     duckdb
     gcx
     kitty
+    myPkgs.rustyTeams
     natscli
     # kubernetes tools
     kubectl
