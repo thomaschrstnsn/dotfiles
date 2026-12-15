@@ -133,6 +133,24 @@ let
     	"$tmux" display "$msg"
     ) >/dev/null 2>&1 </dev/null &
   '';
+  # vtmux runs each pane's programs on a pty of their own behind a proxy, so #{pane_tty} only
+  # shows the proxy (named after the pane's start command). Exit 0 if a running vim/fzf
+  # descends from the pane pid ($1), using vim-tmux-navigator's name pattern.
+  isVimPane = pkgs.writeShellScript "is-vim-pane" ''
+    ps -A -o pid=,ppid=,state=,comm= | awk -v root="$1" '
+    	{ ppid[$1] = $2; state[$1] = $3; comm[$1] = tolower($4); pids[++n] = $1 }
+    	END {
+    		for (i = 1; i <= n; i++) {
+    			p = pids[i]
+    			if (p == root || state[p] ~ /^[TXZ]/) continue
+    			if (comm[p] !~ /(^|\/)g?\.?(view|l?n?vim?x?|fzf)(diff)?(-wrapped)?$/) continue
+    			q = ppid[p]
+    			while (q != "" && q != 0 && q != 1 && q != root) q = ppid[q]
+    			if (q == root) exit 0
+    		}
+    		exit 1
+    	}'
+  '';
   # toggle-popup starts the popup's client as `exec tmux -S <popup-socket> ... >/dev/null`.
   # tmux's client draws on its terminal, but vtmux's client draws on stdout, so under vtmux
   # the popup only shows a cursor. Drop the redirect there.
@@ -310,6 +328,11 @@ in
           # vtmux defaults popups to bg=themedarkgrey; keep the terminal background instead
           set -g popup-style bg=default
           set -g popup-border-style bg=default
+          # vim-tmux-navigator: its `ps -t #{pane_tty}` check misses vim under vtmux, find it by pane pid
+          bind -n C-h if-shell "${isVimPane} #{pane_pid}" "send-keys C-h" "select-pane -L"
+          bind -n C-j if-shell "${isVimPane} #{pane_pid}" "send-keys C-j" "select-pane -D"
+          bind -n C-k if-shell "${isVimPane} #{pane_pid}" "send-keys C-k" "select-pane -U"
+          bind -n C-l if-shell "${isVimPane} #{pane_pid}" "send-keys C-l" "select-pane -R"
           ''
         )}
 
