@@ -39,6 +39,25 @@ unzoom() {
   fi
 }
 
+# join-pane splits pane 0 and break-pane hands the freed space to the next pane rather than
+# back, so every round trip would shrink pane 0. Snapshot the layout and focus on the way
+# in and put them back on the way out.
+save_window() {
+  tmux set -w @zk_layout "$(tmux display-message -p '#{window_layout}')"
+  tmux set -w @zk_prev_pane "$(tmux display-message -p '#{pane_id}')"
+}
+
+restore_window() {
+  local layout prev
+  layout=$(tmux show -wqv @zk_layout)
+  prev=$(tmux show -wqv @zk_prev_pane)
+  # stale if panes changed since the snapshot; select-layout then fails and we keep tmux's layout
+  [ -n "$layout" ] && tmux select-layout "$layout" 2>/dev/null
+  [ -n "$prev" ] && tmux select-pane -t "$prev" 2>/dev/null
+  tmux set -wu @zk_layout
+  tmux set -wu @zk_prev_pane
+}
+
 # Pane is already in this window
 if [ -n "$pane_id" ] && tmux list-panes -F "#{pane_id}" | grep -q "^$pane_id$"; then
   zoomed=$(tmux display-message -p '#{window_zoomed_flag}')
@@ -50,11 +69,15 @@ if [ -n "$pane_id" ] && tmux list-panes -F "#{pane_id}" | grep -q "^$pane_id$"; 
     ensure_session
     if tmux break-pane -d -s "$pane_id" -t "$ZK_SESSION:" 2>/dev/null; then
       remember "$pane_id"
+      restore_window
     fi
     exit 0
   fi
 
-  # Sitting there as a split (from zk-toggle.sh) -> promote it to full screen
+  # Sitting there as a split (from zk-toggle.sh) -> promote it to full screen. No snapshot
+  # covers this layout, so drop any left over from an earlier zoom.
+  tmux set -wu @zk_layout
+  tmux set -wu @zk_prev_pane
   unzoom
   tmux select-pane -t "$pane_id"
   tmux resize-pane -Z -t "$pane_id"
@@ -64,6 +87,7 @@ fi
 # Not in this window: bring it in
 ensure_session
 unzoom
+save_window
 
 pane_exists=false
 if [ -n "$pane_id" ] && tmux list-panes -a -F "#{pane_id}" 2>/dev/null | grep -q "^$pane_id$"; then
