@@ -153,8 +153,40 @@ let
 
     ---- layout
     wm.keymap.set("Option+Slash", wm.cmd.toggleSplit())
-    -- no accordion in Dwindle: flip this workspace between Dwindle and Niri
-    wm.keymap.set("Option+Shift+Slash", wm.cmd.toggleWorkspaceLayout())
+    -- accordion: all of the workspace's windows in one Dwindle tab group,
+    -- stacked with only the focused one shown (Option+J/K step through them).
+    -- Pressing it again moves each window but the first out of the group to
+    -- the right, so Dwindle tiles them again. That goes through Dwindle's own
+    -- move, which (unlike replacing the tree) tolerates minimum sizes that
+    -- don't fit, e.g. Outlook's 930pt next to another window on the laptop.
+    wm.keymap.set("Option+Shift+Slash", function(ctx)
+        local tree = ctx.dwindle
+        if not tree then return end
+        local members, leaves = {}, 0
+        for _, node in tree.nodes do
+            if node.kind == "leaf" then
+                leaves += 1
+                for _, id in node.members do
+                    table.insert(members, id)
+                end
+            end
+        end
+        if #members < 2 then return end
+        if leaves > 1 then
+            wm.dispatch("dwindle", "replace", {
+                workspaceId = tree.workspaceId, revision = tree.revision, preselect = tree.preselect,
+                nodes = { { kind = "leaf", members = members, active = table.find(members, ctx.windowId) or 1 } },
+            })
+            return
+        end
+        for i = 2, #members do
+            wm.dispatch("window", "focus", members[i])
+            wm.dispatch(wm.cmd.move("right"))
+        end
+        if ctx.windowId and table.find(members, ctx.windowId) then
+            wm.dispatch("window", "focus", ctx.windowId)
+        end
+    end, { reads = { "dwindle" }, label = "Accordion" })
 
     ---- service mode: one key, then back to normal (Escape leaves)
     local service = wm.keymap.mode("service", { oneShot = true })
