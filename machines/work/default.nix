@@ -128,14 +128,18 @@ in
       hideMenuBar = false; # sketchybar covers it (top position), hyper-m shows it
       borderStyle = "glow";
       dimInactive.enable = true;
-      # a lone window on the ultrawide, centred instead of filling 32:9;
-      # uuid: `omniwmctl query displays` while docked
-      # displayOverrides = [{
-      #   name = "<ultrawide name>";
-      #   uuid = "<display uuid>";
-      #   singleWindowFit = "2560x1440";
-      #   splitRatio = 1.5;
-      # }];
+      # a lone window on the ultrawides, centred instead of filling 32:9;
+      # uuid: `omniwmctl query displays` while docked. Visible height is
+      # 1410 under the menu bar, so 1400 rather than 1440.
+      displayOverrides = [
+        {
+          name = "49M2C8900";
+          uuid = "663B7EB9-A2F3-41ED-B88E-04D65882A8D3";
+          singleWindowFit = "2560x1400";
+          splitRatio = 1.5;
+        }
+        # TODO: the second ultrawide (same setup, its own uuid)
+      ];
     };
     jankyborders.enable = false; # OmniWM draws the focused window's border
     sketchybar = {
