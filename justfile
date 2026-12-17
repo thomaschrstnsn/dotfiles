@@ -5,6 +5,7 @@ alias switch := apply
 alias b := build
 alias c := check
 alias u := update
+alias o := outdated
 
 _nh := if os() == "macos" { "nh darwin" } else { "nh os" }
 
@@ -26,12 +27,22 @@ format mode="check":
 clean TARGET="all":
   nh clean {{TARGET}}
 
-update *args:
-  nix flake update --commit-lock-file {{args}}
+# Update tack pins (all, or the named ones) and commit the lock on its own
+update *names:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  tack update {{names}}
+  if [[ -n "$(jj diff --name-only .tack/pins.lock.json)" ]]; then
+    jj commit -m "tack: update {{ if names == "" { "all" } else { names } }}" .tack/pins.lock.json
+  fi
 
-# List the flake's direct inputs (the names `update` accepts)
+# Show upstream drift of tack pins without touching the lock
+look *names:
+  tack look {{names}}
+
+# List the tack pins (the names `update` and `look` accept)
 inputs:
-  @nix flake metadata --json | jq -r '.locks.nodes[.locks.root].inputs | keys[]'
+  @jq -r 'keys[]' .tack/pins.lock.json
 
 # Pick inputs to update with fzf (tab to multi-select)
 update-select:
@@ -44,8 +55,10 @@ update-select:
 prefetch-from-github OWNER REPO *args:
   nix run nixpkgs#nix-prefetch-github -- --nix {{OWNER}} {{REPO}} {{args}}
 
-needs-manual-update:
-  rg -g "*.nix" sha256
+#   sections: tack github releases nixpkgs manual (default: all)
+# Check sources tack does not manage: fetchFromGitHub pins, release downloads, overrides
+outdated *sections:
+  @scripts/outdated.sh {{sections}}
 
 disk-usage:
   nix run nixpkgs#nix-du -- -s=500MB | nix shell nixpkgs#graphviz --command dot -Tsvg -o disk-usage.svg
