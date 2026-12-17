@@ -52,6 +52,7 @@ in
       package = null;
       shaders = [ "lantern_cursor" ];
     };
+    launchServices.pruneStale = true;
     jj = {
       enable = true;
       meld.enable = true;

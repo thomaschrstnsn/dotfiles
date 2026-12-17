@@ -14,6 +14,7 @@
     ./hyprland
     ./ideavim.nix
     ./jujutsu.nix
+    ./launch-services.nix
     ./lazyvim.nix
     ./nodejs.nix
     ./nushell.nix

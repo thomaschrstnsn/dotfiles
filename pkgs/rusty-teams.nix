@@ -9,11 +9,11 @@
 # or stripped, so the bundle's signature stays valid.
 stdenvNoCC.mkDerivation rec {
   pname = "rusty-teams";
-  version = "0.9.0";
+  version = "0.10.1";
 
   src = fetchurl {
     url = "https://github.com/danieldaeschle/rusty-teams/releases/download/v${version}/rusty-teams-${version}-macos-arm64.zip";
-    hash = "sha256-b6ihgTzzl3KSCETrh8RqaElC0fIMaJNjrpspzo2tz8M=";
+    hash = "sha256-liBzXA22ArBRR3cCkOmauGIM7yvE/TEDE4G65SWNNak=";
   };
 
   nativeBuildInputs = [ unzip ];
