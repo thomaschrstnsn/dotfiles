@@ -103,7 +103,9 @@ let
     	substr($0, length($0) - length(cur) + 1) == cur { last = last $0 "\n"; next }
     	{ print }
     	END { printf "%s", last }
-    ' | ${pkgs.gum}/bin/gum filter --limit 1 --no-sort --placeholder 'Pick a sesh' --height 50 --prompt='⚡')"
+    ' | ${pkgs.fzf}/bin/fzf --ansi --no-sort --layout reverse --info hidden --no-scrollbar \
+    	--ghost 'Pick a sesh' --prompt '⚡ ' --pointer '>' --with-shell '${pkgs.bash}/bin/bash -c' \
+    	--bind 'q:transform:[[ -z $FZF_QUERY ]] && echo abort || echo "put(q)"')"
     [[ -n "$choice" ]] && exec sesh connect "$choice"
   '';
   # prompt for /journal-claude args, run it headless and page the result (q closes the popup)
@@ -627,7 +629,10 @@ in
 
             if command tmux list-sessions 2>/dev/null | command grep -q .
               # existing sessions — let user pick via sesh
-              set selected (sesh list -i | gum filter --limit 1 --no-sort --placeholder 'Pick a sesh' --height 50 --prompt='⚡')
+              set selected (sesh list -i | ${pkgs.fzf}/bin/fzf --ansi --no-sort --layout reverse --height 50 \
+                --info hidden --no-scrollbar --ghost 'Pick a sesh' --prompt '⚡ ' --pointer '>' \
+                --with-shell '${pkgs.bash}/bin/bash -c' \
+                --bind 'q:transform:[[ -z $FZF_QUERY ]] && echo abort || echo "put(q)"')
               if test -n "$selected"
                 sesh connect "$selected"
               else
