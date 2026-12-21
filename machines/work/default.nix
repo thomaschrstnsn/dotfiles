@@ -171,7 +171,7 @@ in
       browser = { name = "Zen"; bundleId = "app.zen-browser.zen"; };
       terminal = { name = "ghostty"; bundleId = "com.mitchellh.ghostty"; };
       extraAppShortcuts = {
-        "hyper - c" = { name = "Rusty Teams"; bundleId = "org.rusty-teams.teams"; };
+        "hyper - c" = { name = "Rusty Teams"; bundleId = "app.rusty-teams.teams"; };
         "hyper - g" = { name = "Claude"; bundleId = "com.anthropic.claudefordesktop"; };
         "hyper - i" = { name = "Microsoft Outlook"; bundleId = "com.microsoft.Outlook"; };
         "hyper - z" = { name = "Microsoft Teams"; bundleId = "com.microsoft.teams2"; };
