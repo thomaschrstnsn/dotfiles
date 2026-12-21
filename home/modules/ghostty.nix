@@ -75,6 +75,7 @@ in
             # "shift+enter=csi:13;2u"
             "ctrl+enter=unbind" # fullscreen on linux
             "ctrl+,=unbind" # edit config on linux
+            "super+,=ignore" # edit config on macos (swallow the key)
             "super+t=unbind" # new tab (cmd+t on macos)
             # cmd+k: tmux session picker = prefix (C-Space, NUL) + C-, (csi-u encoded)
             ''super+k=text:\x00\x1b[44;5u''
