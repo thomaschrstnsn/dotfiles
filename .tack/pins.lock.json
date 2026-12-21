@@ -71,9 +71,9 @@
     "type": "github",
     "owner": "pfassina",
     "repo": "lazyvim-nix",
-    "rev": "431f7278d2b9461cc5451b564b8d86bcf7e024b9",
-    "narHash": "sha256-+7hWonNIZq1SDbkq/ui9SPtn0RyJaR6fk89I+pGL2Sg=",
-    "lastModified": 1795998723
+    "rev": "9df979dd4b606ae823fb4eab97854b645322a21d",
+    "narHash": "sha256-HDVxUOIuJp5+2aCozBNwx3oNncq8uHs7ciTaDkWx6Qw=",
+    "lastModified": 1797180415
   },
   "lig": {
     "type": "github",
