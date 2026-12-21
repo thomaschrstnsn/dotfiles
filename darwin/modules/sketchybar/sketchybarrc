@@ -10,6 +10,9 @@
 #   HEADSET           Bluetooth address of the headset to (dis)connect, or ""
 #   PHONE_SSID        Wi-Fi name of the phone's hotspot to join, or ""
 #   NEXT_MEETING_APP  path to NextMeeting.app (pkgs/next-meeting)
+#   HEALTH_DASHBOARD  uid of the Grafana health dashboard, or "" for no health item
+#   HEALTH_ENVIRONMENT  its environment variable's value, e.g. production
+#   HEALTH_URL        the dashboard's URL, opened on click
 # Docs: https://felixkratz.github.io/SketchyBar/config/items
 
 PLUGIN_DIR="$CONFIG_DIR/plugins"
@@ -166,6 +169,22 @@ sketchybar --add item clock right \
 	icon= icon.color=$CLOCK label.color=$CLOCK update_freq=5 \
 	script="$PLUGIN_DIR/clock.sh" \
 	--subscribe clock system_woke
+
+# Service health from a Grafana dashboard (plugins/health.sh): green dot,
+# flashing red while alerts fire, orange ? when the data can't be read.
+# Hover lists firing and recently resolved alerts; click opens the dashboard.
+if [ -n "$HEALTH_DASHBOARD" ]; then
+	sep health right
+	sketchybar --add item health right \
+		--set health "${tight[@]}" update_freq=60 \
+		icon=󰝥 icon.color=$DIM icon.padding_right=2 label.padding_left=4 \
+		popup.align=right popup.background.color=$PILL \
+		popup.background.border_color=$BORDER popup.background.border_width=1 \
+		popup.background.corner_radius=6 popup.y_offset=4 \
+		script="$PLUGIN_DIR/health.sh '$HEALTH_DASHBOARD' '$HEALTH_ENVIRONMENT'" \
+		click_script="open '$HEALTH_URL'" \
+		--subscribe health system_woke mouse.entered mouse.exited mouse.exited.global
+fi
 
 sep battery right
 sketchybar --add item battery right \

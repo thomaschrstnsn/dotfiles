@@ -23,6 +23,9 @@ let
 
   # plugins/workspace.sh shows the workspace this event carries
   workspaceTrigger = [ sketchybar "--trigger" "wm_workspace_change" ];
+
+  health = cfg.health;
+  healthUrl = "${health.grafanaUrl}/d/${health.dashboard}?var-environment=${health.environment}";
 in
 {
   options.tc.sketchybar = with types; {
@@ -49,6 +52,24 @@ in
       example = "My iPhone";
       description = "Wi-Fi name (SSID) of the phone's hotspot; clicking the network item with nothing connected joins it";
     };
+    health = {
+      enable = mkEnableOption "service health item, from a Grafana health dashboard read through gcx (which must be logged in)";
+      grafanaUrl = mkOption {
+        type = str;
+        example = "https://example.grafana.net";
+        description = "Grafana instance the dashboard is on; gcx's current context must point at it";
+      };
+      dashboard = mkOption {
+        type = str;
+        example = "lt-svc-health";
+        description = "uid of the health dashboard; the item runs the queries of its \"Firing rules\" panel";
+      };
+      environment = mkOption {
+        type = str;
+        default = "production";
+        description = "value for the dashboard's $environment variable";
+      };
+    };
   };
 
   config = mkIf cfg.enable {
@@ -57,7 +78,9 @@ in
       # blueutil: Bluetooth power toggle, and (dis)connecting the headset.
       extraPackages = [ pkgs.blueutil ]
         ++ optionals config.tc.aerospace.enable [ config.services.aerospace.package ]
-        ++ optionals config.tc.omniwm.enable [ pkgs.myPkgs.omniwm ];
+        ++ optionals config.tc.omniwm.enable [ pkgs.myPkgs.omniwm ]
+        # gcx reads Grafana, python3 runs helpers/health.py
+        ++ optionals health.enable [ pkgs.gcx pkgs.python3 ];
       config = ''
         #!/bin/bash
         export CONFIG_DIR=${configDir}
@@ -66,6 +89,9 @@ in
         export HEADSET=${optionalString (cfg.headset != null) cfg.headset}
         export PHONE_SSID=${escapeShellArg (optionalString (cfg.phoneHotspot != null) cfg.phoneHotspot)}
         export NEXT_MEETING_APP=${nextMeetingApp}
+        export HEALTH_DASHBOARD=${optionalString health.enable (escapeShellArg health.dashboard)}
+        export HEALTH_ENVIRONMENT=${escapeShellArg health.environment}
+        export HEALTH_URL=${optionalString health.enable (escapeShellArg healthUrl)}
         source "$CONFIG_DIR/sketchybarrc"
       '';
     };

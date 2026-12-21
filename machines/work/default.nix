@@ -148,6 +148,12 @@ in
       position = "top";
       headset = "EC:66:D1:C6:F6:C9"; # Px8
       phoneHotspot = "tc thomaschrstnsn";
+      # LT service health; gcx (extraPackages below) must be logged in
+      health = {
+        enable = true;
+        grafanaUrl = "https://mftit.grafana.net";
+        dashboard = "lt-svc-health";
+      };
     };
     homebrew = {
       enable = true;
