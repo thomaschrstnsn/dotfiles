@@ -17,9 +17,9 @@
     "type": "github",
     "owner": "sadjow",
     "repo": "claude-code-nix",
-    "rev": "1d5632bc351b8adf13b8f04ca828da77ca5a9011",
-    "narHash": "sha256-FY2vTkyG1L+PPAJKcDoBJHtKRPUSk6D642BSVqLA2X0=",
-    "lastModified": 1796414499
+    "rev": "ebf398901699f0370c91c51baf6a8e460bd3dc62",
+    "narHash": "sha256-0qjYiq+Pv8doxPmH5+ITSX2uDJVgiQLGg287gXNFBIc=",
+    "lastModified": 1797627679
   },
   "darwin": {
     "type": "github",
