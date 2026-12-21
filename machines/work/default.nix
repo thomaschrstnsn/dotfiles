@@ -162,6 +162,7 @@ in
         "chatgpt"
         "ghostty"
         "jetbrains-toolbox"
+        "macpulse"
         "rancher"
         "shottr"
         "webcatalog"
