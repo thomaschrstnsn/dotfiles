@@ -77,7 +77,10 @@ in
       };
     };
     python.enable = true;
-    rust.enable = true;
+    rust = {
+      enable = true;
+      openssl.enable = true;
+    };
     shell.lig.enable = true;
     lazyvim = {
       colorscheme = "rose-pine";

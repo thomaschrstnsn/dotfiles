@@ -15,6 +15,8 @@ in
       default = "lld";
       description = "linker to use";
     };
+
+    openssl.enable = mkEnableOption "OpenSSL for crates that build against it with CMake";
   };
 
   config = mkIf cfg.enable (mkMerge [
@@ -29,6 +31,13 @@ in
         export PATH=$PATH:~/.cargo/bin
       '';
     }
+    (mkIf cfg.openssl.enable {
+      # CMake wants headers and libraries under one root, nixpkgs splits them
+      home.sessionVariables.OPENSSL_ROOT_DIR = "${pkgs.symlinkJoin {
+        name = "openssl-root";
+        paths = [ (getDev pkgs.openssl) (getLib pkgs.openssl) ];
+      }}";
+    })
     (mkIf (pkgs.stdenv.hostPlatform.isDarwin == false)
       {
         home.packages = with pkgs; [ (linkerPkg cfg.linker) clang ];
