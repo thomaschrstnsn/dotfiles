@@ -75,6 +75,12 @@ in
                 aud = "dc7601a2fd567cb444c9903776b771765ecb853bdcde878c3f136be1534c7de5";
               };
             };
+
+            # it exits when it cannot connect to nats at startup
+            systemd.services.screentime-web = {
+              after = [ "nats.service" ];
+              wants = [ "nats.service" ];
+            };
           }
         ];
     };

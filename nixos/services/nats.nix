@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 
 with lib;
 
@@ -24,6 +24,11 @@ in
         http_port = 8222;
       };
     };
+
+    # The unit is Type=simple, so systemd would call it started before it listens.
+    # Wait until it is healthy, so units ordered after it can connect.
+    systemd.services.nats.serviceConfig.ExecStartPost =
+      "${pkgs.curl}/bin/curl -sf -o /dev/null --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:${toString config.services.nats.settings.http_port}/healthz";
 
     networking.firewall.allowedTCPPorts = [ config.services.nats.port ];
   };
