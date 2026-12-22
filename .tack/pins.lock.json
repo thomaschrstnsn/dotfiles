@@ -1,4 +1,7 @@
 {
+  "$declared": {
+    "claude-code": "github:sadjow/claude-code-nix?ref=latest"
+  },
   "aero-traffic-control": {
     "type": "github",
     "owner": "thomaschrstnsn",
@@ -17,9 +20,10 @@
     "type": "github",
     "owner": "sadjow",
     "repo": "claude-code-nix",
-    "rev": "ebf398901699f0370c91c51baf6a8e460bd3dc62",
-    "narHash": "sha256-0qjYiq+Pv8doxPmH5+ITSX2uDJVgiQLGg287gXNFBIc=",
-    "lastModified": 1797627679
+    "rev": "acded5e7ea142955ecd193c1e95738a4b2f96bfd",
+    "narHash": "sha256-ZK2gbumP+IzS89hpOyP199mN4xn9xl4I0gGUuAmgHbw=",
+    "lastModified": 1797919299,
+    "public": true
   },
   "darwin": {
     "type": "github",
