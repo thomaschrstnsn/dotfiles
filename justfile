@@ -27,13 +27,13 @@ format mode="check":
 clean TARGET="all":
   nh clean {{TARGET}}
 
-# Update tack pins (all, or the named ones) and commit the lock on its own
+# Update tack pins (all, or the named ones) and commit .tack on its own
 update *names:
   #!/usr/bin/env bash
   set -euo pipefail
   tack update {{names}}
-  if [[ -n "$(jj diff --name-only .tack/pins.lock.json)" ]]; then
-    jj commit -m "tack: update {{ if names == "" { "all" } else { names } }}" .tack/pins.lock.json
+  if [[ -n "$(jj diff --name-only .tack)" ]]; then
+    jj commit -m "tack: update {{ if names == "" { "all" } else { names } }}" .tack
   fi
 
 # Show upstream drift of tack pins without touching the lock
