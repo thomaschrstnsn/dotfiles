@@ -145,13 +145,14 @@ in
               enable = true;
               installDependencies = true;
             };
+            # the extra's only tool is js-debug-adapter, which lazyvim-nix can't map
+            # to nixpkgs (and warns about); it comes from extraPackages instead
             typescript = {
               enable = cfg.lang.typescript.enable;
               vtsls = {
                 enable = cfg.lang.typescript.enable;
                 installDependencies = true;
               };
-              installDependencies = true;
             };
             yaml.enable = true;
           };
@@ -189,7 +190,11 @@ in
           (mkIfList cfg.lang.python.enable [ pyright ])
           (mkIfList cfg.lang.markdown.zk.enable [ imagemagick mermaid-cli ])
           (mkIfList (cfg.lang.markdown.zk.enable && pkgs.stdenv.hostPlatform.isDarwin) [ pngpaste ])
-          (mkIfList cfg.lang.typescript.enable [ prettier ])
+          (mkIfList cfg.lang.typescript.enable [
+            prettier
+            # nixpkgs names the binary js-debug; LazyVim runs mason's js-debug-adapter
+            (writeShellScriptBin "js-debug-adapter" ''exec ${getExe vscode-js-debug} "$@"'')
+          ])
           # roslyn.nvim runs roslyn-ls instead of LazyVim's default OmniSharp
           (mkIfList cfg.lang.dotnet.enable [ roslyn-ls netcoredbg ])
           (mkIfList (cfg.lang.dotnet.enable && cfg.lang.dotnet.csharpier.enable) [ csharpier ])
